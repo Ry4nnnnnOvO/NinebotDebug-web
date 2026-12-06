@@ -14,9 +14,9 @@
     radial-gradient(680px 380px at 92% 4%, rgba(24, 122, 96, 0.13) 0%, rgba(8, 12, 13, 0) 58%),
     linear-gradient(180deg, #0a1011 0%, #080c0d 46%, #070a0b 100%);
 
-  --surface: rgba(23, 31, 33, 0.94);
-  --surface-2: #182022;
-  --surface-3: #212b2d;
+  --surface: #0d1315;
+  --surface-2: #141b1d;
+  --surface-3: #1c2527;
   --line: rgba(255, 255, 255, 0.075);
   --line-2: rgba(255, 255, 255, 0.14);
 
@@ -28,7 +28,7 @@
   --accent: #2ee08a;
   --accent-soft: rgba(46, 224, 138, 0.14);
   --on-accent: #04170e;
-  --accent-glow: 0 8px 22px rgba(46, 224, 138, 0.22);
+  --accent-glow: none;
 
   --ok: #3ce49a;
   --ok-soft: rgba(60, 228, 154, 0.14);
@@ -40,7 +40,7 @@
   --shadow:
     0 1px 0 rgba(255, 255, 255, 0.045) inset,
     0 14px 34px rgba(0, 0, 0, 0.34);
-  --card-top: rgba(255, 255, 255, 0.05);
+  --card-top: rgba(255, 255, 255, 0.03);
   --log-bg: rgba(3, 7, 8, 0.72);
   --track: rgba(255, 255, 255, 0.07);
   --radius: 18px;
@@ -69,7 +69,7 @@
   --accent: #0e9d5f;
   --accent-soft: rgba(14, 157, 95, 0.11);
   --on-accent: #ffffff;
-  --accent-glow: 0 8px 20px rgba(14, 157, 95, 0.18);
+  --accent-glow: none;
 
   --ok: #0e9d5f;
   --ok-soft: rgba(14, 157, 95, 0.1);
@@ -334,10 +334,6 @@ body {
   border-color: transparent;
   color: var(--on-accent);
   font-weight: 620;
-  box-shadow: var(--accent-glow);
-}
-.btn.primary:active:not(:disabled) {
-  box-shadow: 0 4px 12px rgba(46, 224, 138, 0.2);
 }
 .btn.ghost {
   background: transparent;

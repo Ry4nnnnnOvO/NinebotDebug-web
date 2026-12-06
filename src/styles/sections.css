@@ -127,7 +127,6 @@
 }
 .picked-hd .dot.ok {
   background: var(--ok);
-  box-shadow: 0 0 0 3px var(--ok-soft);
 }
 .picked-name {
   margin-top: 6px;
@@ -722,13 +721,12 @@
   color: var(--on-accent);
   font-weight: 650;
   border-color: transparent;
-  box-shadow: var(--accent-glow);
 }
 
 /* 列表选中行：薄荷色描边 + 淡底，比灰底更清楚 */
 .item.on {
   background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px rgba(46, 224, 138, 0.35);
+  border: 1px solid rgba(46, 224, 138, 0.45);
 }
 .item.on .name {
   color: var(--text);
@@ -741,7 +739,6 @@
     var(--surface-2);
 }
 .picked-hd .dot.ok {
-  box-shadow: 0 0 0 3px rgba(46, 224, 138, 0.18);
 }
 
 /* 进度条：亮薄荷 + 光晕 */
@@ -750,20 +747,17 @@
 }
 .progress .bar {
   background: linear-gradient(90deg, #24c97a 0%, var(--accent) 100%);
-  box-shadow: 0 0 12px rgba(46, 224, 138, 0.45);
 }
 
 /* 灯条测试色：选中用白色描边 + 光晕，任何底色都看得清 */
 .sw.on i {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(46, 224, 138, 0.18);
 }
 
 /* 分段控件选中：更亮的浮起感 */
 .seg button.on {
   background: var(--surface-3);
   color: var(--text);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
 /* 日志框：更深的底，字体对比更强 */
@@ -799,7 +793,6 @@
 .store-link.primary {
   background: var(--accent);
   color: var(--on-accent);
-  box-shadow: var(--accent-glow);
 }
 
 /* 步骤圆点 / 徽标呼吸感 */
