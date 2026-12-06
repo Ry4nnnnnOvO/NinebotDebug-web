@@ -28,7 +28,7 @@ import { loadBackups, loadSecrets, saveBackup } from '../services/storage'
 import { runSelfTest, type TestResult } from '../services/selftest'
 import RiskDialog from '../components/RiskDialog.vue'
 
-const VERSION = '0.7.1'
+const VERSION = '0.7.2'
 const RISK_PHRASE = '我已阅读以上内容并同意继续使用'
 
 const { state, client, connect, pair, disconnect, pushLog, clearLogs } = useClient()
@@ -838,7 +838,7 @@ onBeforeUnmount(() => stopScan())
 
       <div class="row btns" style="margin-top: 10px">
         <button class="btn" :disabled="!state.authenticated || bfgBusy" @click="readBfg">读取</button>
-        <button class="btn" :disabled="!bfg" @click="restoreBfg">恢复备份</button>
+        <button class="btn" :disabled="!bfg" @click="restoreBfg">恢复</button>
         <button class="btn primary" :disabled="!state.authenticated || bfgBusy || !bfgDirty" @click="openWriteConfirm">
           写入 0x{{ targetProfile.toString(16).toUpperCase() }}
         </button>

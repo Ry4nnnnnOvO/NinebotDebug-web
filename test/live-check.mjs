@@ -80,6 +80,22 @@ try {
     connHint: (document.querySelector('.conn-hint')?.innerText || '').trim(),
     sections: [...document.querySelectorAll('.sec-hd h2')].map(e => e.textContent),
     about: document.querySelectorAll('.opt-row').length,
+    batteryRow: (() => {
+      const card = [...document.querySelectorAll('.card')].find(c => c.textContent.includes('电池容量'));
+      if (!card) return 'no-card';
+      const row = [...card.querySelectorAll('.row.btns')].pop();
+      if (!row) return 'no-row';
+      const bs = [...row.querySelectorAll('button')].map(b => {
+        const r = b.getBoundingClientRect();
+        return { t: b.textContent.trim(), top: Math.round(r.top), w: Math.round(r.width) };
+      });
+      return {
+        sameRow: new Set(bs.map(b => b.top)).size === 1,
+        widths: bs.map(b => b.w),
+        texts: bs.map(b => b.t),
+        rowWidth: Math.round(row.getBoundingClientRect().width),
+      };
+    })(),
   })`)
   console.log(info)
 

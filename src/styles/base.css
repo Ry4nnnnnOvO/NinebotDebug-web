@@ -462,6 +462,23 @@ body {
   min-width: 0;
 }
 
+/* .row 定义在 .btns 之后，会覆盖 display，这里用更高优先级固定「一行平分」 */
+.row.btns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+  flex-wrap: nowrap;
+}
+.row.btns > .btn {
+  width: 100%;
+  min-width: 0;
+  padding: 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .input {
   width: 100%;
   min-height: 40px;
