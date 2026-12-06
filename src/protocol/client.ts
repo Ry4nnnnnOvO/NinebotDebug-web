@@ -83,6 +83,8 @@ export class NinebotBleClient {
   private encryption: Encryption2 | null = null
   /** 配对期间的备用会话：车端认下新密钥后会用 secret 会话回包 */
   private altEncryption: Encryption2 | null = null
+  /** 串行化写入，避免多包连发时 BLE 栈交错（与参考实现一致） */
+  private writeQueue: Promise<void> = Promise.resolve()
   private counter = SYSTEM_SEQ
   private highestReceived = -1
   private pending: PendingRequest | null = null
@@ -250,39 +252,61 @@ export class NinebotBleClient {
   private async rawWrite(bytes: Bytes, preferNoResponse = false): Promise<void> {
     const tx = this.tx
     if (!tx) throw new Error('蓝牙写入通道不可用')
-    const chunkSize = 180
-    if (bytes.length <= chunkSize) {
-      if (preferNoResponse && typeof tx.writeValueWithoutResponse === 'function') {
-        await tx.writeValueWithoutResponse(bytes as unknown as BufferSource)
-        return
-      }
-      if (tx.properties.write && typeof tx.writeValueWithResponse === 'function') {
-        await tx.writeValueWithResponse(bytes as unknown as BufferSource)
-        return
-      }
+
+    const noResponse = preferNoResponse && tx.properties.writeWithoutResponse
+    if (noResponse) {
       if (typeof tx.writeValueWithoutResponse === 'function') {
         await tx.writeValueWithoutResponse(bytes as unknown as BufferSource)
-        return
+      } else {
+        await tx.writeValue(bytes as unknown as BufferSource)
       }
-      await tx.writeValue(bytes as unknown as BufferSource)
+      await sleep(8)
       return
     }
-    for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-      const piece = bytes.subarray(offset, offset + chunkSize)
-      if (preferNoResponse && typeof tx.writeValueWithoutResponse === 'function') {
-        await tx.writeValueWithoutResponse(piece as unknown as BufferSource)
-      } else if (tx.properties.write && typeof tx.writeValueWithResponse === 'function') {
-        await tx.writeValueWithResponse(piece as unknown as BufferSource)
-      } else if (typeof tx.writeValueWithoutResponse === 'function') {
-        await tx.writeValueWithoutResponse(piece as unknown as BufferSource)
+
+    if (bytes.length <= 180) {
+      if (tx.properties.write) {
+        if (typeof tx.writeValueWithResponse === 'function') {
+          await tx.writeValueWithResponse(bytes as unknown as BufferSource)
+        } else {
+          await tx.writeValue(bytes as unknown as BufferSource)
+        }
+      } else if (tx.properties.writeWithoutResponse) {
+        if (typeof tx.writeValueWithoutResponse === 'function') {
+          await tx.writeValueWithoutResponse(bytes as unknown as BufferSource)
+        } else {
+          await tx.writeValue(bytes as unknown as BufferSource)
+        }
+        await sleep(4)
       } else {
-        await tx.writeValue(piece as unknown as BufferSource)
+        throw new Error('TX 特征不支持写入')
+      }
+      return
+    }
+
+    for (let offset = 0; offset < bytes.length; offset += 180) {
+      const chunk = bytes.subarray(offset, Math.min(offset + 180, bytes.length))
+      if (tx.properties.write) {
+        if (typeof tx.writeValueWithResponse === 'function') {
+          await tx.writeValueWithResponse(chunk as unknown as BufferSource)
+        } else {
+          await tx.writeValue(chunk as unknown as BufferSource)
+        }
+      } else if (typeof tx.writeValueWithoutResponse === 'function') {
+        await tx.writeValueWithoutResponse(chunk as unknown as BufferSource)
+      } else {
+        await tx.writeValue(chunk as unknown as BufferSource)
       }
     }
   }
 
   private async writeWire(bytes: Bytes, preferNoResponse = false): Promise<void> {
-    await this.rawWrite(bytes, preferNoResponse)
+    const task = this.writeQueue.then(
+      () => this.rawWrite(bytes, preferNoResponse),
+      () => this.rawWrite(bytes, preferNoResponse),
+    )
+    this.writeQueue = task.catch(() => undefined)
+    return task
   }
 
   private async sendInitial(plain: Bytes): Promise<void> {
@@ -403,8 +427,21 @@ export class NinebotBleClient {
         }
       }
       if (!decoded.macValid) {
+        // 三种密钥各试一次，把结论打进日志，便于判断车端用了哪套会话
+        const probes: string[] = ['A=✗']
+        if (this.altEncryption) {
+          const b = this.altEncryption.decryptFrame(wire)
+          probes.push(`B=${b.macValid ? '✓' : '✗'}`)
+        }
+        try {
+          const m = this.encryption!.decryptInitial(wire)
+          const looksOk = m[0] === 0x5a && m[1] === 0xa5
+          probes.push(`init=${looksOk ? `✓(cmd=0x${(m[5] ?? 0).toString(16)})` : '✗'}`)
+        } catch {
+          probes.push('init=✗')
+        }
         this.log(
-          `MAC 校验失败，丢弃该帧（len=${wire.length} head=${toHex(wire.subarray(0, Math.min(6, wire.length)))}）`,
+          `MAC 校验失败 ${probes.join(' ')} len=${wire.length} head=${toHex(wire.subarray(0, Math.min(8, wire.length)))}`,
         )
         return
       }
