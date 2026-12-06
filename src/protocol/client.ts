@@ -82,7 +82,8 @@ export class NinebotBleClient {
   private rx: BluetoothRemoteGATTCharacteristic | null = null
   private encryption: Encryption2 | null = null
   /** 配对期间的备用会话：车端认下新密钥后会用 secret 会话回包 */
-  private altEncryption: Encryption2 | null = null
+  /** 配对期间的候选会话：车端可能用 secret 的 16 / 32 / 后 16 字节派生会话 */
+  private altSessions: Encryption2[] = []
   /** 调试：把 BLE 原始收发字节打进日志（排查用，正常保持关闭） */
   public debugCaptureBle = false
   /** 串行化写入，避免多包连发时 BLE 栈交错（与参考实现一致） */
@@ -411,41 +412,29 @@ export class NinebotBleClient {
         return
       }
       let decoded = this.encryption!.decryptFrame(wire)
-      if (!decoded.macValid && this.altEncryption) {
-        // 配对期间车端可能用「新密钥会话」回包（例如 0x5D 的迟到应答）。
-        // 只有解出来的帧确实匹配当前请求，才认为会话已切换，避免误判后丢帧。
-        const alt = this.altEncryption.decryptFrame(wire)
-        if (alt.macValid) {
-          const p2 = alt.plain
+      if (!decoded.macValid && this.altSessions.length) {
+        // 车端可能用 secret 的不同切法派生会话（16 / 32 / 后 16 字节），逐个试
+        for (let i = 0; i < this.altSessions.length; i++) {
+          const alt = this.altSessions[i]!
+          const tryDecoded = alt.decryptFrame(wire)
+          if (!tryDecoded.macValid) continue
+          const p2 = tryDecoded.plain
           const lengthOk = p2.length >= 7 && p2.length === ((p2[2]! & 0xff) + 7)
           if (lengthOk && request.predicate(p2)) {
-            this.log('[pair] 车端已切换到新密钥会话，改用 secret 会话继续')
-            this.encryption = this.altEncryption
-            this.altEncryption = null
-            decoded = alt
-          } else {
-            const cmd = p2[5]
-            this.log(`[pair] 新密钥会话的帧（cmd=0x${(cmd ?? 0).toString(16)}），非当前请求，忽略`)
-            return
+            this.log(`[pair] 车端会话命中候选 #${i + 1}，已切换`)
+            this.encryption = alt
+            this.altSessions = []
+            decoded = tryDecoded
+            break
           }
+          this.log(`[pair] 候选 #${i + 1} 解出 cmd=0x${(p2[5] ?? 0).toString(16)}，非当前请求`)
         }
       }
       if (!decoded.macValid) {
-        // 三种密钥各试一次，把结论打进日志，便于判断车端用了哪套会话
-        const probes: string[] = ['A=✗']
-        if (this.altEncryption) {
-          const b = this.altEncryption.decryptFrame(wire)
-          probes.push(`B=${b.macValid ? '✓' : '✗'}`)
-        }
-        try {
-          const m = this.encryption!.decryptInitial(wire)
-          const looksOk = m[0] === 0x5a && m[1] === 0xa5
-          probes.push(`init=${looksOk ? `✓(cmd=0x${(m[5] ?? 0).toString(16)})` : '✗'}`)
-        } catch {
-          probes.push('init=✗')
-        }
         this.log(
-          `MAC 校验失败 ${probes.join(' ')} len=${wire.length} head=${toHex(wire.subarray(0, Math.min(8, wire.length)))}`,
+          `MAC 校验失败（候选 ${this.altSessions.length} 个均未命中）len=${wire.length} head=${toHex(
+            wire.subarray(0, Math.min(wire.length, 16)),
+          )}`,
         )
         return
       }
@@ -538,9 +527,19 @@ export class NinebotBleClient {
     // 2) 切到「名字派生」的 fallback 密码，提交配对请求
     await this.encryption!.establishPairing(identity.authParam)
     this.highestReceived = -1
-    // 同时准备 secret 会话：车端认下新密钥后可能直接用它回包
-    this.altEncryption = await Encryption2.create(this.deviceName)
-    await this.altEncryption.establish(secret.slice(0, 16), identity.authParam)
+    // 同时准备候选会话：车端会用 secret 的哪种切法派生，实测确认
+    this.altSessions = []
+    const material: Array<[string, Uint8Array]> = [
+      ['secret[0:16]', secret.slice(0, 16)],
+      ['secret[0:32]', secret.slice(0, 32)],
+      ['secret[16:32]', secret.slice(16, 32)],
+    ]
+    for (const [label, mat] of material) {
+      const cand = await Encryption2.create(this.deviceName)
+      await cand.establishWithKeyMaterial(mat, identity.authParam)
+      this.altSessions.push(cand)
+      this.log(`[pair] 候选会话 ${label}`)
+    }
     this.status('配对请求已发送，请在车辆按键上确认…')
 
     const promise = this.newPending(
@@ -575,7 +574,7 @@ export class NinebotBleClient {
       if (reply[6] !== 1) throw new Error('车辆拒绝临时配对')
     } finally {
       window.clearInterval(resend)
-      this.altEncryption = null
+      this.altSessions = []
     }
 
     // 4) 用 secret 重新建立会话并认证

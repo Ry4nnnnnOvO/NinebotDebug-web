@@ -61,6 +61,18 @@ export class Encryption2 {
     await this.establish(this.fallbackPassword, auth16)
   }
 
+  /**
+   * 用任意长度的密钥材料派生会话密钥：sessionKey = SHA1(material || auth16)[:16]
+   * 用于试探车端到底用哪种 key material（16 / 32 字节）建立会话。
+   */
+  async establishWithKeyMaterial(material: Bytes, auth16: Bytes): Promise<void> {
+    if (material.length < 16) throw new Error('key material 至少 16 字节')
+    if (auth16.length !== 16) throw new Error('authParam 必须 16 字节')
+    const digest = await sha1(concat(material, auth16))
+    this.sessionSchedule = expandKey(digest.subarray(0, 16))
+    this.authParameter = auth16.slice()
+  }
+
   /** 会话是否已建立 */
   get hasSession(): boolean {
     return this.sessionSchedule !== null && this.authParameter !== null
