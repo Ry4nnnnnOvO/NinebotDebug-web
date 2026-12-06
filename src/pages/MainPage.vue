@@ -30,7 +30,7 @@ import { loadBackups, loadSecrets, saveBackup } from '../services/storage'
 import { runSelfTest, type TestResult } from '../services/selftest'
 import RiskDialog from '../components/RiskDialog.vue'
 
-const VERSION = '0.8.1'
+const VERSION = '0.8.2'
 const RISK_PHRASE = '我已阅读以上内容并同意继续使用'
 
 const { state, client, pair, disconnect, pushLog, clearLogs } = useClient()
@@ -1014,11 +1014,11 @@ onBeforeUnmount(() => stopScan())
       <div class="opt-row">
         <span class="opt-k">上游仓库</span>
         <a
-          class="store-link"
+          class="opt-link"
           href="https://github.com/EVWD1337/NinebotDebug"
           target="_blank"
           rel="noreferrer"
-          >EVWD1337 / NinebotDebug</a
+          >EVWD1337/NinebotDebug</a
         >
       </div>
       <p class="muted" style="margin: 0 0 8px">

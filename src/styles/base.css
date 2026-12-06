@@ -195,7 +195,8 @@ body {
   display: flex;
   align-items: center;
   gap: 9px;
-  margin-bottom: 10px;
+  min-height: 26px;
+  margin-bottom: 12px;
 }
 .sec-hd .ico {
   width: 30px;
@@ -233,6 +234,9 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
+  font-size: 11.5px;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
 }
 
 /* =============================== 组件 =============================== */
@@ -286,7 +290,8 @@ body {
 }
 .stat .k {
   color: var(--dim);
-  min-width: 58px;
+  min-width: 56px;
+  flex: none;
 }
 .stat .v {
   margin-left: auto;
@@ -356,7 +361,7 @@ body {
 /* 按钮组 */
 .btns {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   width: 100%;
@@ -403,7 +408,7 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 6px;
+  padding: 10px 6px;
   border-radius: 10px;
   cursor: pointer;
   transition: background 0.12s;
@@ -437,6 +442,7 @@ body {
   flex: none;
   font-size: 11.5px;
   color: var(--dim);
+  font-variant-numeric: tabular-nums;
 }
 .item.on {
   background: var(--surface-3);
@@ -471,7 +477,7 @@ body {
 }
 .row {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
   align-items: center;
   margin: 10px 0 0;
@@ -490,7 +496,7 @@ body {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: 10px;
   width: 100%;
   flex-wrap: nowrap;
 }
