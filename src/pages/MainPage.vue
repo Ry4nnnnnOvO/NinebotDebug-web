@@ -4,7 +4,7 @@
  * 布局参照原生版：步骤条 → 设备卡 → 连接与认证 → 固件方案 → 灯条 → 电池 → 调试台 → 日志 → 关于
  */
 
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useClient } from '../composables/useClient'
 import { useToast } from '../composables/useToast'
 import { useTheme, type ThemeMode } from '../composables/useTheme'
@@ -380,6 +380,21 @@ const bfgBusy = ref(false)
 const bfgConfirmOpen = ref(false)
 const flashConfirmOpen = ref(false)
 const pairGuideOpen = ref(false)
+const captureBle = ref(false)
+const manualSecret = ref('')
+watch(captureBle, (v) => {
+  client.debugCaptureBle = v
+  pushLog(v ? '已开启原始 BLE 抓包' : '已关闭原始 BLE 抓包', v ? 'warn' : 'info')
+})
+
+async function manualLogin(): Promise<void> {
+  try {
+    await client.loginWithSecretHex(manualSecret.value)
+    pushToast('已用该密钥认证成功', 'ok')
+  } catch (error) {
+    pushToast(`认证失败：${(error as Error).message}`, 'error', 6000)
+  }
+}
 const rawConfirmOpen = ref(false)
 
 const choices = computed(() => capacityChoices(voltageCode.value))
@@ -841,6 +856,11 @@ onBeforeUnmount(() => stopScan())
 
       <div class="sep"></div>
 
+      <label class="switch-row">
+        <span>抓取原始 BLE 收发（排查配对用）</span>
+        <input v-model="captureBle" type="checkbox" />
+      </label>
+
       <label class="field">
         <span>手工发帧（明文 hex）</span>
         <input v-model="rawHex" class="input mono" placeholder="5a a5 01 3e 10 01 00 01" />
@@ -892,6 +912,17 @@ onBeforeUnmount(() => stopScan())
           {{ test.ok ? '自检通过 · 可以继续' : '存在失败项，请勿写入' }}
         </div>
       </div>
+      <div class="opt-row">
+        <span class="opt-k">手动密钥登录</span>
+        <button class="btn sm" @click="manualLogin">用该密钥</button>
+      </div>
+      <input
+        v-model="manualSecret"
+        class="input mono"
+        placeholder="填入 32/64 位 hex secret（配对失败时兜底）"
+        style="margin-top: 6px"
+      />
+
       <div class="opt-row">
         <span class="opt-k">添加到桌面</span>
         <button class="btn sm" @click="installApp">{{ pwa.installed.value ? '已安装' : '一键添加' }}</button>

@@ -83,6 +83,8 @@ export class NinebotBleClient {
   private encryption: Encryption2 | null = null
   /** 配对期间的备用会话：车端认下新密钥后会用 secret 会话回包 */
   private altEncryption: Encryption2 | null = null
+  /** 调试：把 BLE 原始收发字节打进日志（排查用，正常保持关闭） */
+  public debugCaptureBle = false
   /** 串行化写入，避免多包连发时 BLE 栈交错（与参考实现一致） */
   private writeQueue: Promise<void> = Promise.resolve()
   private counter = SYSTEM_SEQ
@@ -301,6 +303,7 @@ export class NinebotBleClient {
   }
 
   private async writeWire(bytes: Bytes, preferNoResponse = false): Promise<void> {
+    if (this.debugCaptureBle) this.log(`[tx] ${toHex(bytes)}`)
     const task = this.writeQueue.then(
       () => this.rawWrite(bytes, preferNoResponse),
       () => this.rawWrite(bytes, preferNoResponse),
@@ -387,6 +390,7 @@ export class NinebotBleClient {
 
   // ---------------------------------------------------------------- 通知
   private async handleNotification(chunk: Bytes): Promise<void> {
+    if (this.debugCaptureBle) this.log(`[rx] ${toHex(chunk)}`)
     this.receiveBuffer = concat(this.receiveBuffer, chunk)
     const { frames, rest } = splitFrames(this.receiveBuffer)
     this.receiveBuffer = rest
@@ -498,6 +502,15 @@ export class NinebotBleClient {
     this.counter = SYSTEM_SEQ
     this.highestReceived = -1
     await this.authenticate(identity.serialBytes)
+  }
+
+  /** 手动用一段已知 secret 登录（配对失败时的兜底通道） */
+  async loginWithSecretHex(hexText: string): Promise<void> {
+    const clean = hexText.replace(/[^0-9a-fA-F]/g, '')
+    if (clean.length !== 32 && clean.length !== 64) {
+      throw new Error('secret 需要 16 或 32 字节（32 / 64 个 hex 字符）')
+    }
+    await this.login(fromHex(clean))
   }
 
   /** 临时配对：车端会要求按确认键（最长 60 秒），成功后返回 16 字节会话密钥 */
