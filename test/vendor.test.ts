@@ -18,8 +18,8 @@ const toHex = (b: Uint8Array): string =>
 describe('移植版 Encryption2 与参考实现一致', () => {
   it('initial mask / fallback password', async () => {
     const enc = await Encryption2.create(NAME)
-    expect(toHex(enc.initialMask)).toBe('3069CCC351442FDBE36BDD58AC84A9B3')
-    expect(toHex(enc.fallbackPassword)).toBe('325044454C323533314A313238350000')
+    expect(toHex((enc as any).initialMask)).toBe('3069CCC351442FDBE36BDD58AC84A9B3')
+    expect(toHex((enc as any).fallbackPassword)).toBe('325044454C323533314A313238350000')
   })
 
   it('三次 0x5D 与 0x5C 报文', async () => {
