@@ -81,6 +81,8 @@ export class NinebotBleClient {
   private tx: BluetoothRemoteGATTCharacteristic | null = null
   private rx: BluetoothRemoteGATTCharacteristic | null = null
   private encryption: Encryption2 | null = null
+  /** 配对期间的备用会话：车端认下新密钥后会用 secret 会话回包 */
+  private altEncryption: Encryption2 | null = null
   private counter = SYSTEM_SEQ
   private highestReceived = -1
   private pending: PendingRequest | null = null
@@ -380,9 +382,30 @@ export class NinebotBleClient {
         }
         return
       }
-      const decoded = this.encryption!.decryptFrame(wire)
+      let decoded = this.encryption!.decryptFrame(wire)
+      if (!decoded.macValid && this.altEncryption) {
+        // 配对期间车端可能用「新密钥会话」回包（例如 0x5D 的迟到应答）。
+        // 只有解出来的帧确实匹配当前请求，才认为会话已切换，避免误判后丢帧。
+        const alt = this.altEncryption.decryptFrame(wire)
+        if (alt.macValid) {
+          const p2 = alt.plain
+          const lengthOk = p2.length >= 7 && p2.length === ((p2[2]! & 0xff) + 7)
+          if (lengthOk && request.predicate(p2)) {
+            this.log('[pair] 车端已切换到新密钥会话，改用 secret 会话继续')
+            this.encryption = this.altEncryption
+            this.altEncryption = null
+            decoded = alt
+          } else {
+            const cmd = p2[5]
+            this.log(`[pair] 新密钥会话的帧（cmd=0x${(cmd ?? 0).toString(16)}），非当前请求，忽略`)
+            return
+          }
+        }
+      }
       if (!decoded.macValid) {
-        this.log('MAC 校验失败，丢弃该帧')
+        this.log(
+          `MAC 校验失败，丢弃该帧（len=${wire.length} head=${toHex(wire.subarray(0, Math.min(6, wire.length)))}）`,
+        )
         return
       }
       if (decoded.counter <= this.highestReceived) return
@@ -465,6 +488,9 @@ export class NinebotBleClient {
     // 2) 切到「名字派生」的 fallback 密码，提交配对请求
     await this.encryption!.establishPairing(identity.authParam)
     this.highestReceived = -1
+    // 同时准备 secret 会话：车端认下新密钥后可能直接用它回包
+    this.altEncryption = await Encryption2.create(this.deviceName)
+    await this.altEncryption.establish(secret.slice(0, 16), identity.authParam)
     this.status('配对请求已发送，请在车辆按键上确认…')
 
     const promise = this.newPending(
@@ -499,6 +525,7 @@ export class NinebotBleClient {
       if (reply[6] !== 1) throw new Error('车辆拒绝临时配对')
     } finally {
       window.clearInterval(resend)
+      this.altEncryption = null
     }
 
     // 4) 用 secret 重新建立会话并认证
