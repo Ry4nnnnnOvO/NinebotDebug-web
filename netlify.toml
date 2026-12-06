@@ -1,0 +1,50 @@
+# Netlify 部署配置
+# 仓库根目录连到 Netlify 后，push 到 main 即自动构建 + 发布。
+
+[build]
+  command = "pnpm build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  PNPM_VERSION = "8.7.0"
+  # 构建时不需要任何密钥（纯前端静态站点）
+
+# Service Worker 必须不缓存，且允许作用到整站
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+    Service-Worker-Allowed = "/"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+    Cache-Control = "public, max-age=3600"
+
+# 带 hash 的静态资源可以长期缓存
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/icons/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+# 基础安全响应头（Web Bluetooth 只需要 HTTPS，不需要额外权限策略）
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    X-Frame-Options = "SAMEORIGIN"
+    Permissions-Policy = "bluetooth=*, camera=(), microphone=(), geolocation=()"
+
+# 使用 hash 路由，兜底到 index.html
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

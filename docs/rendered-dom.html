@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+    <script type="module" src="/@vite/client"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>连接 · Ninebot 工具箱</title>
+  <style type="text/css" data-vite-dev-id="C:/DSH工作区/九号项目/work/web/nb-app/src/styles/base.css">:root {
+  --bg: #0a0f16;
+  --panel: #121a24;
+  --panel-2: #16202c;
+  --line: #22303f;
+  --txt: #e6eef7;
+  --dim: #8ba0b8;
+  --accent: #35d6a4;
+  --danger: #ff6b6b;
+  --warn: #ffb03a;
+  --radius: 12px;
+  --gap: 12px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: radial-gradient(1000px 600px at 80% -10%, #10202e, var(--bg) 60%);
+  color: var(--txt);
+  font: 15px/1.6 -apple-system, 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding-bottom: 200px; /* 给日志面板留位置 */
+}
+
+/* ---------- 顶栏 ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: rgba(10, 15, 22, 0.88);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar .spacer {
+  flex: 1;
+}
+
+.pill {
+  font-size: 12px;
+  padding: 2px 10px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+}
+.pill.idle { color: var(--dim); }
+.pill.ok { background: var(--accent); color: #06231a; border-color: var(--accent); }
+.pill.warn { background: var(--warn); color: #241a05; border-color: var(--warn); }
+
+/* ---------- Tab ---------- */
+.tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 10px 16px 0;
+}
+
+.tab {
+  position: relative;
+  background: var(--panel);
+  color: var(--dim);
+  border: 1px solid var(--line);
+  border-radius: 10px 10px 0 0;
+  padding: 8px 14px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.tab.active {
+  color: var(--txt);
+  background: var(--panel-2);
+  border-bottom-color: var(--panel-2);
+}
+.tab .dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--warn);
+  vertical-align: middle;
+}
+
+/* ---------- 视图 ---------- */
+.view {
+  padding: 0 16px 24px;
+  flex: 1;
+}
+
+.card {
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  border: 1px solid var(--line);
+  border-radius: 0 var(--radius) var(--radius) var(--radius);
+  padding: 16px;
+}
+
+.card h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.muted {
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.mono {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12.5px;
+  word-break: break-all;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin: 12px 0;
+}
+.row.end { justify-content: flex-end; }
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--dim);
+}
+.field.inline { flex-direction: row; align-items: center; gap: 8px; }
+
+.input,
+.btn {
+  font: inherit;
+  color: var(--txt);
+  background: #0d151f;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.input { min-width: 0; flex: 1 1 200px; }
+.input.small { padding: 5px 9px; font-size: 13px; flex: 0 1 220px; }
+
+.btn { cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.btn:hover:not(:disabled) { border-color: #33506b; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn.small { padding: 5px 10px; font-size: 13px; }
+.btn.primary { background: #0f3b31; border-color: #1f6b57; color: #b8f5e2; }
+.btn.danger { background: #3a1414; border-color: #7a2a2a; color: #ffc9c9; }
+
+.color { width: 56px; height: 36px; padding: 2px; background: #0d151f; border: 1px solid var(--line); border-radius: 10px; }
+
+.kv {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 6px 14px;
+  font-size: 13.5px;
+  margin: 12px 0;
+}
+.kv .k { color: var(--dim); }
+.kv .v { color: #d6e6f5; }
+
+hr { border: none; border-top: 1px solid var(--line); margin: 16px 0; }
+
+.badge-warn {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 11.5px;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: #3a2a0c;
+  color: var(--warn);
+}
+
+.progress {
+  height: 8px;
+  background: #0d151f;
+  border-radius: 99px;
+  overflow: hidden;
+  margin: 10px 0 6px;
+}
+.progress .bar { height: 100%; width: 0; background: var(--accent); transition: width 0.2s; }
+
+/* ---------- 日志面板 ---------- */
+.logpanel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 200px;
+  display: flex;
+  flex-direction: column;
+  background: rgba(8, 12, 18, 0.96);
+  border-top: 1px solid var(--line);
+  transition: height 0.2s;
+  z-index: 30;
+}
+.logpanel.collapsed { height: 40px; }
+.logtools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.logbody {
+  flex: 1;
+  overflow: auto;
+  padding: 6px 12px;
+  font: 12px/1.5 ui-monospace, Consolas, monospace;
+}
+.logline { white-space: pre-wrap; word-break: break-all; }
+.logline .time { color: #4d6784; margin-right: 8px; }
+.logline.lv-ok { color: var(--accent); }
+.logline.lv-warn { color: var(--warn); }
+.logline.lv-error { color: var(--danger); }
+
+/* ---------- toast ---------- */
+.toasts {
+  position: fixed;
+  right: 16px;
+  top: 60px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 50;
+}
+.toast {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  padding: 9px 13px;
+  max-width: 360px;
+  font-size: 13.5px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.toast.t-warn { border-left-color: var(--warn); }
+.toast.t-error { border-left-color: var(--danger); }
+
+/* ---------- modal ---------- */
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 10, 0.7);
+  display: grid;
+  place-items: center;
+  z-index: 60;
+}
+.modal {
+  width: min(460px, 92vw);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px;
+}
+.modal h3 { margin: 0 0 10px; font-size: 16px; }
+
+@media (max-width: 560px) {
+  .kv { grid-template-columns: 108px 1fr; }
+  .logpanel { height: 160px; }
+}
+</style></head>
+  <body>
+    <div id="app" data-v-app=""><header class="topbar"><strong>Ninebot 工具箱</strong><span class="pill idle">未连接</span><span class="spacer"></span><button class="btn small">日志</button></header><nav class="tabs"><button class="tab active" title="蓝牙扫描、身份读取、配对与登录">连接 <!--v-if--></button><button class="tab" title="BFG 容量档 / 电压码读写与校验">电池标定 <span class="dot" title="需要认证"></span></button><button class="tab" title="DIS / TFT 固件下载与刷写">固件 <span class="dot" title="需要认证"></span></button><button class="tab" title="把手灯 RGB（句柄 142/157）">灯光 <span class="dot" title="需要认证"></span></button><button class="tab" title="手工发帧 / 收发日志">调试台 <span class="dot" title="需要认证"></span></button></nav><main class="view"><section class="card"><h2>连接车辆</h2><p class="muted"> BLE 广播名就是 Encryption2 的初始密钥来源，必须和车机显示的一致（通常是 SN 那串）。 </p><div class="row"><input class="input" placeholder="BLE 广播名，例如 N4BCD21A0B123456"><button class="btn primary">扫描并连接</button><button class="btn" disabled="">断开</button></div><!--v-if--><div class="row"><button class="btn" disabled=""> 临时配对（需车上按确认键） </button><button class="btn" disabled=""> 用已保存 secret 登录 </button></div><p class="muted">状态：未连接</p></section></main><section class="logpanel"><div class="logtools"><input class="input small" placeholder="过滤日志…"><button class="btn small">清空</button></div><div class="logbody"><div class="logline lv-ok"><span class="time">14:33:59</span>Ninebot 工具箱已启动（协议层 TypeScript 重写版）</div></div></section><div class="toasts"></div></div>
+    <script type="module" src="/src/main.ts"></script>
+  
+</body></html>

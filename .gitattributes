@@ -1,0 +1,13 @@
+# 统一换行，避免 Windows 下 CRLF 影响 CI / Netlify 构建
+* text=auto
+
+*.sh   text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
+*.toml text eol=lf
+
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.ico  binary
+*.webp binary

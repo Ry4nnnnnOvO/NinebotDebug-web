@@ -1,0 +1,64 @@
+name: Build & Deploy (Netlify)
+
+# 两种部署方式任选其一：
+#   A) Netlify 后台「Add new site → Import an existing project」连本仓库，
+#      之后 push 即自动构建（无需任何 secret，构建配置读 netlify.toml）。
+#   B) 用本工作流通过 Netlify CLI 部署：在仓库 Settings → Secrets 里加
+#        NETLIFY_AUTH_TOKEN   （Netlify → User settings → Applications → Personal access token）
+#        NETLIFY_SITE_ID      （Site configuration → Site information → API ID）
+#      未配置 secret 时本工作流只做构建校验，不会失败。
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: netlify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 8.7.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check & build
+        run: pnpm build
+
+      - name: Upload dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 7
+
+      - name: Check Netlify secrets
+        id: check
+        run: |
+          if [ -n "${{ secrets.NETLIFY_AUTH_TOKEN }}" ] && [ -n "${{ secrets.NETLIFY_SITE_ID }}" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "未配置 NETLIFY_AUTH_TOKEN / NETLIFY_SITE_ID，跳过 CLI 部署（可在 Netlify 后台用 Git 集成）"
+          fi
+
+      - name: Deploy to Netlify
+        if: steps.check.outputs.ok == 'true'
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: npx --yes netlify-cli@17 deploy --prod --dir=dist --site "$NETLIFY_SITE_ID"
