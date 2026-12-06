@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>环境自检 · 九号调试</title>
+    <style>
+      :root {
+        color-scheme: dark light;
+      }
+      body {
+        margin: 0;
+        padding: 16px 14px 40px;
+        background: #0a0a0b;
+        color: #f4f5f7;
+        font: 15px/1.6 -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        -webkit-text-size-adjust: 100%;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 4px;
+      }
+      p.sub {
+        margin: 0 0 16px;
+        color: #8a8d95;
+        font-size: 12px;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        padding: 9px 0;
+        border-bottom: 1px dashed #2e3037;
+        font-size: 13px;
+      }
+      .row .k {
+        color: #8a8d95;
+        min-width: 118px;
+      }
+      .row .v {
+        flex: 1;
+        word-break: break-all;
+      }
+      .ok {
+        color: #8fe3b4;
+      }
+      .bad {
+        color: #f07b7b;
+      }
+      .warn {
+        color: #e9c46a;
+      }
+      button {
+        width: 100%;
+        min-height: 44px;
+        margin-top: 12px;
+        border: 1px solid #2e3037;
+        border-radius: 12px;
+        background: #1c1d22;
+        color: #f4f5f7;
+        font: inherit;
+        font-size: 14px;
+      }
+      button:active {
+        transform: scale(0.99);
+      }
+      a.btn {
+        display: block;
+        text-align: center;
+        text-decoration: none;
+        line-height: 44px;
+        margin-top: 10px;
+        border-radius: 12px;
+        background: #e9eaee;
+        color: #0a0a0b;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      pre {
+        background: #141518;
+        border-radius: 10px;
+        padding: 10px;
+        font-size: 11px;
+        line-height: 1.5;
+        overflow: auto;
+        color: #c6c9cf;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>环境自检</h1>
+    <p class="sub">纯静态页（无框架、无 Service Worker），用来判断 Bluefy / 浏览器到底卡在哪一步</p>
+
+    <div id="rows"></div>
+
+    <button id="unreg">注销所有 Service Worker 并刷新</button>
+    <a class="btn" href="/?nosw=1">进入主界面（?nosw=1 关闭 SW）</a>
+
+    <pre id="log">检测中…</pre>
+
+    <script>
+      ;(function () {
+        var rows = document.getElementById('rows')
+        var logEl = document.getElementById('log')
+        var lines = []
+
+        function log(msg) {
+          lines.push(msg)
+          logEl.textContent = lines.join('\n')
+        }
+
+        function add(k, v, cls) {
+          var d = document.createElement('div')
+          d.className = 'row'
+          var a = document.createElement('span')
+          a.className = 'k'
+          a.textContent = k
+          var b = document.createElement('span')
+          b.className = 'v' + (cls ? ' ' + cls : '')
+          b.textContent = v
+          d.appendChild(a)
+          d.appendChild(b)
+          rows.appendChild(d)
+        }
+
+        var ua = navigator.userAgent
+        add('页面已加载', '是（这一步能过，说明网络与证书没问题）', 'ok')
+        add('协议', location.protocol, location.protocol === 'https:' ? 'ok' : 'bad')
+        add('安全上下文', String(window.isSecureContext), window.isSecureContext ? 'ok' : 'bad')
+        add('来源', location.origin)
+        add('UA', ua)
+        add(
+          'Bluefy',
+          /Bluefy/i.test(ua) ? '是' : '否',
+          /Bluefy/i.test(ua) ? 'ok' : 'warn'
+        )
+        add(
+          'Web Bluetooth',
+          'bluetooth' in navigator ? '存在' : '不存在',
+          'bluetooth' in navigator ? 'ok' : 'bad'
+        )
+        add('Service Worker', 'serviceWorker' in navigator ? '支持' : '不支持',
+          'serviceWorker' in navigator ? 'ok' : 'warn')
+        add('视图', window.innerWidth + ' × ' + window.innerHeight + ' @' + (window.devicePixelRatio || 1) + 'x')
+        add('语言', navigator.language)
+
+        log('UA: ' + ua)
+        log('protocol=' + location.protocol + ' secure=' + window.isSecureContext)
+
+        // 蓝牙可用性
+        if (navigator.bluetooth && navigator.bluetooth.getAvailability) {
+          navigator.bluetooth
+            .getAvailability()
+            .then(function (v) {
+              add('蓝牙可用', String(v), v ? 'ok' : 'bad')
+              log('bluetooth.getAvailability -> ' + v)
+            })
+            .catch(function (e) {
+              add('蓝牙可用', '异常: ' + e.message, 'bad')
+              log('getAvailability error: ' + e.message)
+            })
+        }
+
+        // 关键静态资源可达性
+        var files = ['/index.html', '/sw.js', '/manifest.webmanifest', '/icons/icon-192.png']
+        files.forEach(function (f) {
+          var t0 = Date.now()
+          fetch(f, { cache: 'no-store' })
+            .then(function (r) {
+              log('GET ' + f + ' -> ' + r.status + ' (' + (Date.now() - t0) + 'ms)')
+            })
+            .catch(function (e) {
+              log('GET ' + f + ' 失败: ' + e.message)
+            })
+        })
+
+        // 已注册的 SW
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+          navigator.serviceWorker.getRegistrations().then(function (list) {
+            add(
+              '已注册 SW',
+              list.length ? list.length + ' 个（旧缓存可能作祟）' : '无',
+              list.length ? 'warn' : 'ok'
+            )
+            list.forEach(function (r) {
+              log('SW: ' + (r.active ? r.active.scriptURL : '(未激活)'))
+            })
+          })
+        }
+
+        document.getElementById('unreg').addEventListener('click', function () {
+          if (!navigator.serviceWorker || !navigator.serviceWorker.getRegistrations) {
+            log('该浏览器不支持 SW，无需清理')
+            return
+          }
+          navigator.serviceWorker.getRegistrations().then(function (list) {
+            return Promise.all(
+              list.map(function (r) {
+                return r.unregister()
+              })
+            ).then(function () {
+              if (window.caches && caches.keys) {
+                return caches.keys().then(function (keys) {
+                  return Promise.all(
+                    keys.map(function (k) {
+                      return caches.delete(k)
+                    })
+                  )
+                })
+              }
+            })
+          }).then(function () {
+            log('已注销 SW 并清空缓存，2 秒后刷新…')
+            setTimeout(function () {
+              location.href = '/?nosw=1'
+            }, 1500)
+          })
+        })
+      })()
+    </script>
+  </body>
+</html>
