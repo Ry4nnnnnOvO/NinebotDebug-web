@@ -440,35 +440,68 @@ export class NinebotBleClient {
     await this.authenticate(identity.serialBytes)
   }
 
-  /** 临时配对：车端会要求按确认键（最长 60 秒），成功后返回 32 字节 secret */
+  /** 临时配对：车端会要求按确认键（最长 60 秒），成功后返回 16 字节会话密钥 */
   async pair(): Promise<Bytes> {
     const identity = this.identity ?? (await this.precomm())
     const secret = randomBytes(32)
+    const commit = buildPairCommit(secret)
+    if (identity.savedKey) {
+      this.log('注意：车辆已保存过 BLE 密钥，临时配对会覆盖它')
+    }
 
-    // 1) 用随机 secret 建立会话，连发 3 次临时配对帧
+    // 1) 用随机 secret 建立会话，连发 3 次临时配对帧（车端凭此进入配对模式）
     await this.encryption!.establish(secret.slice(0, 16), identity.authParam)
     this.counter = SYSTEM_SEQ
     this.highestReceived = -1
+    this.status('正在准备临时配对…')
     for (let i = 0; i < 3; i++) {
-      await this.sendSession(buildPairTemp(identity.serialBytes))
+      const counter = this.nextCounter()
+      const wire = this.encryption!.encryptFrame(counter, buildPairTemp(identity.serialBytes))
+      await this.writeWire(wire, false)
+      this.log(`[pair] 0x5D #${i + 1} counter=${counter} wire=${wire.length}B`)
       if (i < 2) await sleep(510)
     }
 
-    // 2) 切到 fallback 密码，提交配对请求
+    // 2) 切到「名字派生」的 fallback 密码，提交配对请求
     await this.encryption!.establishPairing(identity.authParam)
     this.highestReceived = -1
     this.status('配对请求已发送，请在车辆按键上确认…')
-    const reply = await this.requestSession(
-      buildPairCommit(secret),
+
+    const promise = this.newPending(
       (f) => f.length >= 7 && f[3] === 0x04 && f[5] === 0x5c && f[6] !== 0,
       TIMEOUT_PAIR,
+      false,
       (f) => {
         if (f[6] === 0) this.status('请在车辆按键上确认配对，最多等待 60 秒…')
       },
     )
-    if (reply[6] !== 1) throw new Error('车辆拒绝临时配对')
 
-    // 3) 用 secret 重新建立会话并认证
+    // 3) 先发一次，之后每 3 秒重发一次：部分车型会丢掉第一包，
+    //    只发一次就会出现「按了车上的键没反应」。
+    let attempt = 0
+    const resend = window.setInterval(() => {
+      if (!this.pending) return
+      attempt += 1
+      const counter = this.nextCounter()
+      const wire = this.encryption!.encryptFrame(counter, commit)
+      this.writeWire(wire, false)
+        .then(() => this.log(`[pair] 0x5C 重发 #${attempt} counter=${counter}`))
+        .catch((error: Error) => this.log(`[pair] 0x5C 重发失败: ${error.message}`))
+    }, 3000)
+
+    try {
+      const counter = this.nextCounter()
+      const wire = this.encryption!.encryptFrame(counter, commit)
+      await this.writeWire(wire, false)
+      this.log(`[pair] 0x5C counter=${counter} wire=${wire.length}B，等待车端按键确认`)
+
+      const reply = await promise
+      if (reply[6] !== 1) throw new Error('车辆拒绝临时配对')
+    } finally {
+      window.clearInterval(resend)
+    }
+
+    // 4) 用 secret 重新建立会话并认证
     await this.encryption!.establish(secret.slice(0, 16), identity.authParam)
     await this.authenticate(identity.serialBytes)
     return secret.slice(0, 16)
