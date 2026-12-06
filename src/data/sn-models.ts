@@ -22,13 +22,25 @@ export interface SnMatch {
 
 /** 前缀表：越靠前越优先（这里都是互斥 4 位前缀） */
 const PREFIX_TABLE: SnMatch[] = [
+  { prefix: '0WDA', modelId: 'dis', displayName: 'MzMIX 2024' },
   { prefix: '2PDE', modelId: 'mzmix25', displayName: 'MzMIX 2025' },
-  { prefix: '4LDA', modelId: 'mz3', displayName: 'MZ3 30' },
-  { prefix: '4LDB', modelId: 'mz3', displayName: 'MZ3 30' },
-  { prefix: '0KDK', modelId: 'f2z', displayName: 'F2z 110 MAX' },
-  { prefix: '1RDA', modelId: 'mmax2', displayName: 'Mmax2 110P' },
-  { prefix: '1RDF', modelId: 'mmax2', displayName: 'Mmax2 110P' },
-  { prefix: '0WDA', modelId: null, displayName: 'MZ MIX 2024', note: '仅有电压源固件，未完整测试' },
+  { prefix: '2PDA', modelId: null, displayName: 'MzMAX 2025 / MMAX2 110P' },
+  { prefix: '2PDD', modelId: null, displayName: 'Mz110' },
+  { prefix: '2VDA', modelId: null, displayName: 'MMAX110 Mk2' },
+  { prefix: '1RDA', modelId: 'mmax2', displayName: 'MMAX2 110P' },
+  { prefix: '1RDF', modelId: 'mmax2', displayName: 'MMAX2 110P EVA' },
+  { prefix: 'N4DE', modelId: null, displayName: 'Dz110P' },
+  { prefix: 'N4DI', modelId: null, displayName: 'Dz110P Mk2' },
+  { prefix: '1PDB', modelId: null, displayName: 'Kz110' },
+  { prefix: '0KDK', modelId: 'f2z', displayName: 'F2z110 MAX' },
+  { prefix: '0MDA', modelId: null, displayName: 'Cz90' },
+  { prefix: '26DA', modelId: null, displayName: 'Fz1 60' },
+  { prefix: '36DB', modelId: null, displayName: 'Fz3 110' },
+  { prefix: '36DC', modelId: null, displayName: 'Fz3 30' },
+  { prefix: '3QDB', modelId: null, displayName: 'Fz5 110' },
+  { prefix: '4LDA', modelId: 'mz3', displayName: 'Mz3 30' },
+  { prefix: '4LDB', modelId: 'mz3', displayName: 'Mz3 30 闪骑' },
+  { prefix: '2HDC', modelId: null, displayName: 'N3 70c' },
 ]
 
 /** SN → 车型 */

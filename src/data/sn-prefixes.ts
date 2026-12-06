@@ -1,13 +1,15 @@
 /**
- * 九号支持机型的序列号前缀（取自上游 NinebotDebug 的 AUTO_PROFILE）：
- *   0WDA → MZ MIX 2024（未完整测试）
- *   4LDA / 4LDB → MZ3 30
- *   2PDE → MZ MIX 25（MzMIX 2025）
- *   0KDK → F2z 110 MAX
- *   1RDA / 1RDF → Mmax2 110P
+ * 九号支持机型的序列号前缀
+ *
+ * 全部取自上游 NinebotDebug 的 MODEL_ENTRIES（20 条 / 19 个唯一前缀）：
+ *   2PDE MzMIX 2025 · 2PDA MzMAX 2025 / MMAX2 110P · 0WDA MzMIX 2024
+ *   2PDD Mz110 · 2VDA MMAX110 Mk2 · 1RDA MMAX2 110P · 1RDF MMAX2 110P EVA
+ *   N4DE Dz110P · N4DI Dz110P Mk2 · 1PDB Kz110 · 0KDK F2z110 MAX
+ *   0MDA Cz90 · 26DA Fz1 60 · 36DB Fz3 110 · 36DC Fz3 30 · 3QDB Fz5 110
+ *   4LDA Mz3 30 · 4LDB Mz3 30 闪骑 · 2HDC N3 70c
  *
  * 用途：Web Bluetooth 的 requestDevice 只支持 namePrefix / name / 服务 UUID 过滤，
- * 用这些前缀能把系统选择器里几十个 BLE 设备收窄到目标车辆。
+ * 用这些前缀把系统选择器里的设备收窄到九号车辆。
  */
 
 export interface SnPrefixInfo {
@@ -16,13 +18,25 @@ export interface SnPrefixInfo {
 }
 
 export const SN_PREFIXES: SnPrefixInfo[] = [
-  { prefix: '0WDA', model: 'MZ MIX 2024' },
-  { prefix: '4LDA', model: 'MZ3 30' },
-  { prefix: '4LDB', model: 'MZ3 30' },
   { prefix: '2PDE', model: 'MzMIX 2025' },
-  { prefix: '0KDK', model: 'F2z 110 MAX' },
-  { prefix: '1RDA', model: 'Mmax2 110P' },
-  { prefix: '1RDF', model: 'Mmax2 110P' },
+  { prefix: '2PDA', model: 'MzMAX 2025 / MMAX2 110P' },
+  { prefix: '0WDA', model: 'MzMIX 2024' },
+  { prefix: '2PDD', model: 'Mz110' },
+  { prefix: '2VDA', model: 'MMAX110 Mk2' },
+  { prefix: '1RDA', model: 'MMAX2 110P' },
+  { prefix: '1RDF', model: 'MMAX2 110P EVA' },
+  { prefix: 'N4DE', model: 'Dz110P' },
+  { prefix: 'N4DI', model: 'Dz110P Mk2' },
+  { prefix: '1PDB', model: 'Kz110' },
+  { prefix: '0KDK', model: 'F2z110 MAX' },
+  { prefix: '0MDA', model: 'Cz90' },
+  { prefix: '26DA', model: 'Fz1 60' },
+  { prefix: '36DB', model: 'Fz3 110' },
+  { prefix: '36DC', model: 'Fz3 30' },
+  { prefix: '3QDB', model: 'Fz5 110' },
+  { prefix: '4LDA', model: 'Mz3 30' },
+  { prefix: '4LDB', model: 'Mz3 30 闪骑' },
+  { prefix: '2HDC', model: 'N3 70c' },
 ]
 
 /** 供 UI 展示的一行说明 */

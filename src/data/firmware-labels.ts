@@ -15,12 +15,12 @@ export interface FirmwareLabel {
 }
 
 export const FIRMWARE_LABELS: Record<string, FirmwareLabel> = {
-  DIS_STOCK: { name: '仪表 · 原厂固件 v601', kind: '原厂' },
-  DIS_SPEED: { name: '仪表 · 仅解速 v601', kind: '解速' },
-  DIS_UNLOCK_V1: { name: '仪表 · 显示解锁 + 时间电压 V1', kind: '解锁' },
-  DIS_UNLOCK_V2: { name: '仪表 · 显示解锁 + 时间电压 V2', kind: '解锁' },
-  DIS_STOCK_V1: { name: '仪表 · 原厂 + 时间电压 V1', kind: '原厂' },
-  DIS_STOCK_V2: { name: '仪表 · 原厂 + 时间电压 V2', kind: '原厂' },
+  DIS_STOCK: { name: 'MZ MIX 2024 · 原厂 v601', kind: '原厂' },
+  DIS_SPEED: { name: 'MZ MIX 2024 · 仅解速 v601', kind: '解速' },
+  DIS_UNLOCK_V1: { name: 'MZ MIX 2024 · 显示解锁 + 时间电压 V1', kind: '解锁' },
+  DIS_UNLOCK_V2: { name: 'MZ MIX 2024 · 显示解锁 + 时间电压 V2', kind: '解锁' },
+  DIS_STOCK_V1: { name: 'MZ MIX 2024 · 原厂 + 时间电压 V1', kind: '原厂' },
+  DIS_STOCK_V2: { name: 'MZ MIX 2024 · 原厂 + 时间电压 V2', kind: '原厂' },
 
   MZ3_STOCK: { name: 'MZ3 30 · 原厂 v2.37.8412', kind: '原厂' },
   MZ3_SPEED: { name: 'MZ3 30 · 解速', kind: '解速' },

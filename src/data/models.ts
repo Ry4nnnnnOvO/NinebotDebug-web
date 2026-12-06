@@ -16,7 +16,7 @@ export interface ModelInfo {
 }
 
 export const MODELS: ModelInfo[] = [
-  { id: 'dis', name: '仪表通用', board: 'DIS', desc: 'WMDLB25FKA0960 系列' },
+  { id: 'dis', name: 'MZ MIX 2024', board: 'DIS', desc: 'WMDLB25FKA0960 · 0WDA' },
   { id: 'mz3', name: 'MZ3 30', board: 'DIS', desc: 'v2.37.8412' },
   { id: 'mmax2', name: 'Mmax2 110P', board: 'DIS', desc: 'v6.4.1' },
   { id: 'mzmix25', name: 'MZ MIX 25', board: 'DIS', desc: 'v3.1.5' },
