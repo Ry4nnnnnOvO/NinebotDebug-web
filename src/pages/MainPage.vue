@@ -28,7 +28,7 @@ import { loadBackups, loadSecrets, saveBackup } from '../services/storage'
 import { runSelfTest, type TestResult } from '../services/selftest'
 import RiskDialog from '../components/RiskDialog.vue'
 
-const VERSION = '0.7.0'
+const VERSION = '0.7.1'
 const RISK_PHRASE = '我已阅读以上内容并同意继续使用'
 
 const { state, client, connect, pair, disconnect, pushLog, clearLogs } = useClient()
@@ -256,7 +256,7 @@ async function doLogin(): Promise<void> {
 /** 连接卡里的动态提示：按当前所处阶段告诉用户下一步做什么 */
 const connectHint = computed(() => {
   if (!state.connected) {
-    return '仪表通电后点「连接车辆」，在系统选择器里选广播名为车辆 SN 的设备（14 位，如 2PDE****1285）。'
+    return '仪表通电后点「连接车辆」，在系统选择器里选广播名为车辆 SN 的设备（14 位，如 2PDE********）。'
   }
   if (state.authenticated) {
     return '已认证：可以刷写固件、调容量档、改灯条颜色。'
@@ -961,7 +961,7 @@ onBeforeUnmount(() => stopScan())
       <h3>配对流程</h3>
       <ol class="guide-list">
         <li><b>准备</b>仪表通电、车辆静止撑好脚撑，手机离车 1 米内；关掉其它连着这台车的 App。</li>
-        <li><b>扫描</b>点「扫描」，在系统选择器里选广播名为 <b>车辆 SN</b> 的设备（14 位，如 2PDE****1285）。</li>
+        <li><b>扫描</b>点「扫描」，在系统选择器里选广播名为 <b>车辆 SN</b> 的设备（14 位，如 2PDE********）。</li>
         <li><b>读身份</b>连接后自动读 0x5B，卡片里显示 SN 与车型；读不到说明选错设备或仪表没通电。</li>
         <li><b>配对</b>点「配对」，应用会连发 3 次 0x5D 再发 0x5C，此时仪表闪灯或响提示音。</li>
         <li><b>按键</b><b>60 秒内</b>按车上确认键（多为右把手功能键<b>长按 1–2 秒</b>，或仪表按键）。</li>

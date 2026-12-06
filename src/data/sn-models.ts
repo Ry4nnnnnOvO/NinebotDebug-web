@@ -42,7 +42,7 @@ export function detectModel(serial: string | null | undefined): SnMatch | null {
 export const modelLabel = (match: SnMatch | null): string =>
   match?.displayName ?? '未知车型'
 
-/** SN 打码显示：2PDE****81285 */
+/** SN 打码显示：2PDE******** */
 export function maskSerial(serial: string | null | undefined): string {
   if (!serial) return '------'
   if (serial.length <= 8) return serial
