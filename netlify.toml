@@ -41,7 +41,8 @@
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "no-referrer"
     X-Frame-Options = "SAMEORIGIN"
-    Permissions-Policy = "bluetooth=*, camera=(), microphone=(), geolocation=()"
+    # 注意：不要写 bluetooth=*，部分 WebView/旧内核会因未知特性名整条头解析失败
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
 
 # 使用 hash 路由，兜底到 index.html
 [[redirects]]
