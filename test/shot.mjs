@@ -89,7 +89,6 @@ try {
   await send('Runtime.evaluate', { expression: 'window.scrollTo(0,0); true' })
   await sleep(400)
 
-  await send('Runtime.evaluate', { expression: "(() => { const b = [...document.querySelectorAll('.link-btn')].find(x => x.textContent.includes('配对步骤')); if (b) b.click(); return !!b })()" })
   await sleep(600)
 
   const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true })
