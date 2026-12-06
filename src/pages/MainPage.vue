@@ -4,7 +4,7 @@
  * 布局参照原生版：步骤条 → 设备卡 → 连接与认证 → 固件方案 → 灯条 → 电池 → 调试台 → 日志 → 关于
  */
 
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useClient } from '../composables/useClient'
 import { useToast } from '../composables/useToast'
 import { useTheme, type ThemeMode } from '../composables/useTheme'
@@ -28,7 +28,7 @@ import { loadBackups, loadSecrets, saveBackup } from '../services/storage'
 import { runSelfTest, type TestResult } from '../services/selftest'
 import RiskDialog from '../components/RiskDialog.vue'
 
-const VERSION = '0.7.2'
+const VERSION = '0.7.3'
 const RISK_PHRASE = '我已阅读以上内容并同意继续使用'
 
 const { state, client, connect, pair, disconnect, pushLog, clearLogs } = useClient()
@@ -488,6 +488,35 @@ async function doSendRaw(): Promise<void> {
   }
 }
 
+/* ------------------------------------------------------------ 日志自动滚动 */
+const logBox = ref<HTMLElement | null>(null)
+/** 只有当用户本来就在底部时才自动跟随，向上翻看时不打断 */
+const stickToBottom = ref(true)
+
+function onLogScroll(): void {
+  const el = logBox.value
+  if (!el) return
+  stickToBottom.value = el.scrollHeight - el.scrollTop - el.clientHeight < 24
+}
+
+watch(
+  () => state.logs.length,
+  () => {
+    if (!stickToBottom.value) return
+    nextTick(() => {
+      const el = logBox.value
+      if (el) el.scrollTop = el.scrollHeight
+    })
+  },
+  { flush: 'post' },
+)
+
+function scrollLogToBottom(): void {
+  stickToBottom.value = true
+  const el = logBox.value
+  if (el) el.scrollTop = el.scrollHeight
+}
+
 /* ------------------------------------------------------------ 风险确认条目 */
 const flashWarnings = computed(() => [
   `本次目标：${selectedModel.value?.name ?? '未选择车型'} · ${selected.value?.label.name ?? '未选择固件'}`,
@@ -883,6 +912,7 @@ onBeforeUnmount(() => stopScan())
       <div class="sec-hd">
         <h2>日志</h2>
         <div class="right">
+          <button class="btn sm ghost" @click="scrollLogToBottom">最新</button>
           <button class="btn sm ghost" @click="clearLogs">清空</button>
         </div>
       </div>
@@ -890,7 +920,7 @@ onBeforeUnmount(() => stopScan())
         <span>抓取原始 BLE 收发（排查配对用）</span>
         <input v-model="captureBle" type="checkbox" />
       </label>
-      <div class="logbox">
+      <div ref="logBox" class="logbox" @scroll.passive="onLogScroll">
         <div v-for="l in state.logs" :key="l.id" class="logline" :class="l.level">
           <span class="t">{{ l.time }}</span>{{ l.text }}
         </div>
