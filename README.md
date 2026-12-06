@@ -11,6 +11,8 @@ pnpm test         # 协议层单测（10 项，无需浏览器/无需车）
 pnpm build        # vue-tsc 类型检查 + 打包到 dist/
 ```
 
+> 部署到线上（GitHub 私有仓库 + Netlify 自动构建）见 [docs/DEPLOY.md](docs/DEPLOY.md)。
+>
 > **自签 HTTPS**：`vite.config.ts` 用 `@vitejs/plugin-basic-ssl` 自动生成证书，
 > 手机通过局域网访问时才被当成安全上下文（否则 `navigator.bluetooth` 直接不可用）。
 > 首次打开浏览器会提示证书不受信任 →「高级 → 继续前往」即可。
