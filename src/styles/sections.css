@@ -86,17 +86,43 @@
 }
 .chip-btn {
   flex: none;
-  height: 32px;
-  padding: 0 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  min-height: 46px;
+  padding: 7px 16px;
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 550;
-  color: var(--dim);
+  color: var(--text-2);
   background: var(--surface-2);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-2);
   border-radius: 999px;
   cursor: pointer;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.chip-btn .chip-name {
+  font-size: 13px;
+  font-weight: 620;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+.chip-btn .chip-desc {
+  font-size: 10.5px;
+  line-height: 1.2;
+  color: var(--dim);
+  white-space: nowrap;
+}
+.chip-btn.on {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+}
+.chip-btn.on .chip-name {
+  color: var(--on-accent);
+}
+.chip-btn.on .chip-desc {
+  color: rgba(4, 23, 14, 0.66);
 }
 .chip-btn.on {
   color: var(--on-accent);
@@ -814,4 +840,26 @@
 }
 .opt-link:active {
   color: var(--accent);
+}
+
+/* 车型胶囊：选中态保持亮绿无边框（覆盖后置规则） */
+.chips .chip-btn.on {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+}
+
+/* 已选固件块：黄色底，和绿色选中态区分开 */
+.picked {
+  background: linear-gradient(0deg, rgba(242, 193, 78, 0.16), rgba(242, 193, 78, 0.16)),
+    var(--surface-2);
+}
+.picked-hd {
+  color: var(--warn);
+}
+.picked-hd .dot.warn {
+  background: var(--warn);
+}
+.picked-name {
+  color: var(--text);
 }

@@ -30,7 +30,7 @@ import { loadBackups, loadSecrets, saveBackup } from '../services/storage'
 import { runSelfTest, type TestResult } from '../services/selftest'
 import RiskDialog from '../components/RiskDialog.vue'
 
-const VERSION = '0.8.4'
+const VERSION = '0.8.5'
 const RISK_PHRASE = '我已阅读以上内容并同意继续使用'
 
 const { state, client, pair, disconnect, pushLog, clearLogs } = useClient()
@@ -760,7 +760,8 @@ onBeforeUnmount(() => stopScan())
           :class="{ on: modelFilter === m.id }"
           @click="pickModel(m.id)"
         >
-          {{ m.name }}
+          <span class="chip-name">{{ m.name }}</span>
+          <span class="chip-desc">{{ m.desc }}</span>
         </button>
       </div>
 
@@ -788,7 +789,7 @@ onBeforeUnmount(() => stopScan())
 
       <div class="picked">
         <div class="picked-hd">
-          <span class="dot" :class="selected ? 'ok' : ''"></span>
+          <span class="dot" :class="selected ? 'warn' : ''"></span>
           <span>已选固件</span>
           <span class="chip plain" style="margin-left: auto">{{ selectedModel?.name ?? '未选择' }}</span>
         </div>
