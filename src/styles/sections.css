@@ -727,7 +727,7 @@
 /* 列表选中行：薄荷色描边 + 淡底，比灰底更清楚 */
 .item.on {
   background: var(--accent-soft);
-  border: 1px solid rgba(46, 224, 138, 0.45);
+  border: 0;
 }
 .item.on .name {
   color: var(--text);
@@ -736,8 +736,8 @@
 
 /* 已选固件块：加一层淡薄荷底，突出"这一步已确定" */
 .picked {
-  background: linear-gradient(180deg, var(--accent-soft) 0%, rgba(255, 255, 255, 0) 120%),
-    var(--surface-2);
+  /* 均匀淡绿底，避免下半部分透明 */
+  background: linear-gradient(0deg, var(--accent-soft), var(--accent-soft)), var(--surface-2);
 }
 .picked-hd .dot.ok {
 }
