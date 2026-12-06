@@ -390,6 +390,24 @@ export class NinebotBleClient {
   }
 
   // ---------------------------------------------------------------- 通知
+  /** 抓包模式：对没有 pending 的帧，用主会话 + 候选会话各试一次并记录 */
+  private probeUnsolicited(wire: Bytes): void {
+    const hits: string[] = []
+    if (this.encryption) {
+      const d = this.encryption.decryptFrame(wire)
+      if (d.macValid) hits.push(`主会话 cmd=0x${(d.plain[5] ?? 0).toString(16)} ctr=${d.counter}`)
+    }
+    for (const { label, enc } of this.altSessions) {
+      const d = enc.decryptFrame(wire)
+      if (d.macValid) hits.push(`【${label}】cmd=0x${(d.plain[5] ?? 0).toString(16)} ctr=${d.counter}`)
+    }
+    this.log(
+      hits.length
+        ? `[rx] ${wire.length}B 解出: ${hits.join(' | ')}`
+        : `[rx] ${wire.length}B 无 pending，所有会话均解不开`,
+    )
+  }
+
   private async handleNotification(chunk: Bytes): Promise<void> {
     if (this.debugCaptureBle) this.log(`[rx] ${toHex(chunk)}`)
     this.receiveBuffer = concat(this.receiveBuffer, chunk)
@@ -400,7 +418,11 @@ export class NinebotBleClient {
 
   private async dispatchFrame(wire: Bytes): Promise<void> {
     const request = this.pending
-    if (!request) return
+    if (!request) {
+      // 没有等待中的请求时，抓包模式下也把能解开的帧记下来（配对排查用）
+      if (this.debugCaptureBle) this.probeUnsolicited(wire)
+      return
+    }
     try {
       if (request.initial) {
         const plain = this.encryption!.decryptInitial(wire)
