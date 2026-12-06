@@ -30,7 +30,7 @@ import { loadBackups, loadSecrets, saveBackup } from '../services/storage'
 import { runSelfTest, type TestResult } from '../services/selftest'
 import RiskDialog from '../components/RiskDialog.vue'
 
-const VERSION = '0.8.5'
+const VERSION = '0.8.6'
 const RISK_PHRASE = '我已阅读以上内容并同意继续使用'
 
 const { state, client, pair, disconnect, pushLog, clearLogs } = useClient()
@@ -805,7 +805,7 @@ onBeforeUnmount(() => stopScan())
       </p>
 
       <button
-        class="btn danger block"
+        class="btn danger block tall"
         style="margin-top: 10px"
         :disabled="!state.authenticated || flashBusy || !selected"
         @click="startFlash"

@@ -863,3 +863,11 @@
 .picked-name {
   color: var(--text);
 }
+
+/* 刷写按钮：加高、字号放大一档 */
+.btn.tall {
+  min-height: 50px;
+  font-size: 15px;
+  font-weight: 650;
+  border-radius: 14px;
+}
