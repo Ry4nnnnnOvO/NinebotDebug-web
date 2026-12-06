@@ -30,7 +30,7 @@ import { loadBackups, loadSecrets, saveBackup } from '../services/storage'
 import { runSelfTest, type TestResult } from '../services/selftest'
 import RiskDialog from '../components/RiskDialog.vue'
 
-const VERSION = '0.7.5'
+const VERSION = '0.7.6'
 const RISK_PHRASE = '我已阅读以上内容并同意继续使用'
 
 const { state, client, pair, disconnect, pushLog, clearLogs } = useClient()
@@ -541,6 +541,7 @@ const flashWarnings = computed(() => [
   `本次目标：${selectedModel.value?.name ?? '未选择车型'} · ${selected.value?.label.name ?? '未选择固件'}`,
   '写错车型、板卡（仪表 / 彩屏）或固件包，可能导致仪表黑屏、车辆无法启动、动力异常，甚至需要拆机或编程器恢复。',
   '刷写全程保持车辆上电：不要锁车、不要断电、不要锁屏、不要离开蓝牙范围。',
+  '刷写途中不要退出页面 / 关闭浏览器 / 离开蓝牙范围，否则可能刷写失败导致仪表无法开机。',
   '进度走完前不要操作车辆；结束后蓝牙自动断开属正常现象，等待仪表重启即可。',
   '建议先确认对应车型的原厂固件可回刷，再写入解速 / 解锁 / 自定义固件。',
 ])
@@ -790,6 +791,11 @@ onBeforeUnmount(() => stopScan())
 
       <div v-if="flashStage" class="progress"><div class="bar" :style="{ width: flashPercent + '%' }" /></div>
       <p v-if="flashStage" class="muted" style="margin: 0 0 4px">{{ flashStage }} · {{ flashPercent }}%</p>
+
+      <p v-if="flashBusy" class="flash-warn">
+        刷写过程中请务必保持车辆连接，不要退出本页面、关闭浏览器或让手机离开蓝牙范围，
+        否则可能刷写失败，导致仪表无法开机。
+      </p>
 
       <button
         class="btn danger block"

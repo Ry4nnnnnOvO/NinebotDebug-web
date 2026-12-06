@@ -677,3 +677,14 @@
 .risk-actions .btn {
   width: 100%;
 }
+
+/* 刷写中的警示小字 */
+.flash-warn {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
