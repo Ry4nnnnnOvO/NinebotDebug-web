@@ -30,7 +30,7 @@ import { loadBackups, loadSecrets, saveBackup } from '../services/storage'
 import { runSelfTest, type TestResult } from '../services/selftest'
 import RiskDialog from '../components/RiskDialog.vue'
 
-const VERSION = '0.7.4'
+const VERSION = '0.7.5'
 const RISK_PHRASE = '我已阅读以上内容并同意继续使用'
 
 const { state, client, pair, disconnect, pushLog, clearLogs } = useClient()
@@ -1010,6 +1010,7 @@ onBeforeUnmount(() => stopScan())
       <p class="muted" style="margin: 6px 0 0">
         本项目按 MIT 许可移植，不对固件、车辆、数据或人身损害承担责任。继续即表示你自愿承担全部风险。
       </p>
+      <p class="muted" style="margin: 6px 0 0">本站使用百度统计，仅统计页面访问量，不采集车辆或调试数据。</p>
     </section>
   </div>
 
