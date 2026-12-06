@@ -70,9 +70,48 @@ describe('frame building', () => {
     expect(toHex(buildReadFrame(MODULE_BFG, 0x00, 2))).toBe('5aa5013e10010002')
   })
 
-  it('splits two concatenated frames', () => {
+  it('splits two concatenated wire frames (LEN + 13)', () => {
     const read = buildReadFrame(MODULE_BFG, 0x00, 2)
-    const merged = new Uint8Array([...read, ...read])
-    expect(splitFrames(merged).frames).toHaveLength(2)
+    // 链路帧 = 明文 + 4 字节 MAC + 2 字节计数器
+    const wire = (plain: Uint8Array): Uint8Array =>
+      new Uint8Array([...plain, 0xaa, 0xbb, 0xcc, 0xdd, 0x00, 0x07])
+    const merged = new Uint8Array([...wire(read), ...wire(read)])
+    const { frames, rest } = splitFrames(merged)
+    expect(frames).toHaveLength(2)
+    expect(frames[0]!.length).toBe(read.length + 6)
+    expect(rest.length).toBe(0)
+  })
+
+  it('waits for the remaining bytes of a partial frame', () => {
+    const read = buildReadFrame(MODULE_BFG, 0x00, 2)
+    const wire = new Uint8Array([...read, 0xaa, 0xbb, 0xcc, 0xdd, 0x00, 0x07])
+    const partial = wire.subarray(0, wire.length - 2)
+    const { frames, rest } = splitFrames(partial)
+    expect(frames).toHaveLength(0)
+    expect(rest.length).toBe(partial.length)
+  })
+
+  it('round-trips a real 0x5B identity reply through split → decryptInitial', async () => {
+    // 车端 0x5B 应答：LEN=30 → 明文 37 字节，链路 43 字节
+    const plain = new Uint8Array(37)
+    plain.set([0x5a, 0xa5, 0x1e, 0x04, 0x3e, 0x5b, 0x00], 0)
+    plain.set(new Uint8Array(16).fill(0x11), 7) // authParam
+    plain.set(new TextEncoder().encode('2PDEL2531J1285'), 23) // SN（14 字节）
+
+    const enc = await Encryption2.create('2PDEL2531J1285')
+    const wire = enc.encryptInitial(plain)
+    expect(wire.length).toBe(43)
+
+    const { frames, rest } = splitFrames(new Uint8Array([...wire, 0x00]))
+    expect(frames).toHaveLength(1)
+    expect(frames[0]!.length).toBe(43)
+
+    const decoded = enc.decryptInitial(frames[0]!)
+    expect(decoded.length).toBe(37)
+    // precomm 的判定条件
+    expect(decoded[3]).toBe(0x04)
+    expect(decoded[5]).toBe(0x5b)
+    expect(new TextDecoder().decode(decoded.slice(23, 37))).toBe('2PDEL2531J1285')
+    expect(rest.length).toBe(1)
   })
 })

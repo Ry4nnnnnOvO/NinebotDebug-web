@@ -49,17 +49,19 @@ export function splitFrames(buffer: Bytes): { frames: Bytes[]; rest: Bytes } {
       offset++
       continue
     }
-    const wireLength = (buffer[offset + 2]! & 0xff) + 7
-    if (wireLength < 8) {
-      offset++
-      continue
-    }
+    // 明文帧长度 = LEN + 7；链路上还带 4 字节 MAC + 2 字节计数器，所以实际长度 = LEN + 13
+    const wireLength = (buffer[offset + 2]! & 0xff) + WIRE_OVERHEAD
     if (buffer.length - offset < wireLength) break
     frames.push(buffer.subarray(offset, offset + wireLength))
     offset += wireLength
   }
   return { frames, rest: buffer.subarray(offset) }
 }
+
+/** 明文长度 = LEN + 7 */
+export const PLAIN_OVERHEAD = 7
+/** 链路长度 = 明文 + 4 字节 MAC + 2 字节计数器 = LEN + 13 */
+export const WIRE_OVERHEAD = 13
 
 /** 解析明文帧（用于日志 / 调试展示） */
 export function parseFrame(plain: Bytes): Frame | null {

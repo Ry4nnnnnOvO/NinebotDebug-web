@@ -59,9 +59,10 @@ export async function runSelfTest(): Promise<TestResult> {
     detail: `${wire.length} 字节 · MAC ${back.macValid ? '有效' : '无效'}`,
   })
 
-  // 4) 帧构造 + 切帧
+  // 4) 帧构造 + 切帧（链路长度 = LEN + 13）（链路帧 = 明文 + 4 字节 MAC + 2 字节计数器）
   const read = buildReadFrame(MODULE_BFG, 0x00, 2)
-  const frames = splitFrames(new Uint8Array([...read, ...read])).frames.length
+  const wireFrames = new Uint8Array([...read, 0xaa, 0xbb, 0xcc, 0xdd, 0x00, 0x07])
+  const frames = splitFrames(new Uint8Array([...wireFrames, ...wireFrames])).frames.length
   lines.push({
     label: '帧构造',
     ok: toHex(read) === '5aa5013e10010002' && frames === 2,

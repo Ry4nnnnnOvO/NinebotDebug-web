@@ -387,7 +387,14 @@ export class NinebotBleClient {
       }
       if (decoded.counter <= this.highestReceived) return
       this.highestReceived = decoded.counter
+      // 车辆侧计数器推进后，本地必须跟上，否则下一条下行帧会被车端当作重放丢弃
+      this.counter = Math.max(this.counter, decoded.counter + 1)
       const plain = decoded.plain
+      // 长度自校验：LEN 字段与实际长度不符说明切帧错位，直接丢弃
+      if (plain.length < 7 || plain.length !== ((plain[2]! & 0xff) + 7)) {
+        this.log(`丢弃长度异常的帧: len=${plain.length} LEN=${plain[2]}`)
+        return
+      }
       if (request.onInterim) request.onInterim(plain)
       if (request.predicate(plain)) {
         this.clearPending()
@@ -421,13 +428,13 @@ export class NinebotBleClient {
     return identity
   }
 
-  /** 用已保存的 32 字节 secret 直接登录（免车端按键） */
-  async login(secret32: Bytes): Promise<void> {
+  /** 用已保存的 secret 直接登录（免车端按键）；16 / 32 字节均接受，取前 16 字节做会话密钥 */
+  async login(secret: Bytes): Promise<void> {
     const identity = this.identity
     if (!identity) throw new Error('尚未读取车辆身份')
     if (!identity.savedKey) throw new Error('车辆没有已保存的 BLE 密码，请先临时配对')
-    if (secret32.length !== 32) throw new Error('secret 必须是 32 字节')
-    await this.encryption!.establish(secret32.subarray(0, 16), identity.authParam)
+    if (secret.length !== 16 && secret.length !== 32) throw new Error('secret 必须是 16 或 32 字节')
+    await this.encryption!.establish(secret.subarray(0, 16), identity.authParam)
     this.counter = SYSTEM_SEQ
     this.highestReceived = -1
     await this.authenticate(identity.serialBytes)
@@ -485,6 +492,8 @@ export class NinebotBleClient {
       (f) =>
         f.length >= 7 + length && f[3] === module && f[4] === 0x3e && f[5] === 0x04 && f[6] === (index & 0xff),
       TIMEOUT_READ,
+      undefined,
+      true, // 与官方/参考实现一致：无应答写，响应靠 notify 回来
     )
     return reply.slice(7, 7 + length)
   }
@@ -527,7 +536,9 @@ export class NinebotBleClient {
   async writeBfgProfile(profile: number): Promise<number> {
     if (!this.authenticated) throw new Error('车辆尚未完成 Encryption2 认证')
     if (this.pending) throw new Error('上一条 BLE 请求尚未完成')
-    await this.writeRegister(MODULE_BFG, BFG_REG_PROFILE, profile & 0xff)
+    // 与参考实现一致：无应答下发写入，等计量模块落盘后再回读校验
+    await this.sendSession(buildWriteFrame(MODULE_BFG, BFG_REG_PROFILE, profile & 0xff), true)
+    await sleep(2400)
     const readback = (await this.readBfg(BFG_REG_PROFILE, 1))[0]!
     if (readback !== (profile & 0xff)) {
       throw new Error(`回读不一致：写入 0x${profile.toString(16)}，读回 0x${readback.toString(16)}`)
