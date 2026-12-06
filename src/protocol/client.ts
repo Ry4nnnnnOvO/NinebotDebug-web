@@ -82,8 +82,8 @@ export class NinebotBleClient {
   private rx: BluetoothRemoteGATTCharacteristic | null = null
   private encryption: Encryption2 | null = null
   /** 配对期间的备用会话：车端认下新密钥后会用 secret 会话回包 */
-  /** 配对期间的候选会话：车端可能用 secret 的 16 / 32 / 后 16 字节派生会话 */
-  private altSessions: Encryption2[] = []
+  /** 配对期间的候选会话（车端具体用哪种派生方式未知，逐个试探；label 用于日志） */
+  private altSessions: Array<{ label: string; enc: Encryption2 }> = []
   /** 调试：把 BLE 原始收发字节打进日志（排查用，正常保持关闭） */
   public debugCaptureBle = false
   /** 串行化写入，避免多包连发时 BLE 栈交错（与参考实现一致） */
@@ -413,21 +413,19 @@ export class NinebotBleClient {
       }
       let decoded = this.encryption!.decryptFrame(wire)
       if (!decoded.macValid && this.altSessions.length) {
-        // 车端可能用 secret 的不同切法派生会话（16 / 32 / 后 16 字节），逐个试
-        for (let i = 0; i < this.altSessions.length; i++) {
-          const alt = this.altSessions[i]!
-          const tryDecoded = alt.decryptFrame(wire)
+        for (const { label, enc } of this.altSessions) {
+          const tryDecoded = enc.decryptFrame(wire)
           if (!tryDecoded.macValid) continue
           const p2 = tryDecoded.plain
           const lengthOk = p2.length >= 7 && p2.length === ((p2[2]! & 0xff) + 7)
           if (lengthOk && request.predicate(p2)) {
-            this.log(`[pair] 车端会话命中候选 #${i + 1}，已切换`)
-            this.encryption = alt
+            this.log(`[pair] 会话命中【${label}】，已切换`)
+            this.encryption = enc
             this.altSessions = []
             decoded = tryDecoded
             break
           }
-          this.log(`[pair] 候选 #${i + 1} 解出 cmd=0x${(p2[5] ?? 0).toString(16)}，非当前请求`)
+          this.log(`[pair] 候选【${label}】解出 cmd=0x${(p2[5] ?? 0).toString(16)}，非当前请求`)
         }
       }
       if (!decoded.macValid) {
@@ -527,19 +525,38 @@ export class NinebotBleClient {
     // 2) 切到「名字派生」的 fallback 密码，提交配对请求
     await this.encryption!.establishPairing(identity.authParam)
     this.highestReceived = -1
-    // 同时准备候选会话：车端会用 secret 的哪种切法派生，实测确认
+    // 车端用哪种 key material / auth 组合未知：把常见组合都准备好，逐帧试探
     this.altSessions = []
-    const material: Array<[string, Uint8Array]> = [
+    const nameBytes = new TextEncoder().encode(this.deviceName)
+    const nameFirst16 = new Uint8Array(16)
+    nameFirst16.set(nameBytes.subarray(0, Math.min(16, nameBytes.length)))
+    const nameLast16 = new Uint8Array(16)
+    nameLast16.set(
+      nameBytes.length > 16 ? nameBytes.subarray(nameBytes.length - 16) : nameFirst16,
+    )
+    const auth = identity.authParam
+    const zero16 = new Uint8Array(16)
+
+    const materials: Array<[string, Uint8Array]> = [
       ['secret[0:16]', secret.slice(0, 16)],
       ['secret[0:32]', secret.slice(0, 32)],
       ['secret[16:32]', secret.slice(16, 32)],
+      ['name 前16', nameFirst16],
+      ['name 后16', nameLast16],
     ]
-    for (const [label, mat] of material) {
-      const cand = await Encryption2.create(this.deviceName)
-      await cand.establishWithKeyMaterial(mat, identity.authParam)
-      this.altSessions.push(cand)
-      this.log(`[pair] 候选会话 ${label}`)
+    const auths: Array<[string, Uint8Array]> = [
+      ['auth', auth],
+      ['auth=0', zero16],
+    ]
+
+    for (const [mLabel, mat] of materials) {
+      for (const [aLabel, aMat] of auths) {
+        const cand = await Encryption2.create(this.deviceName)
+        await cand.establishWithKeyMaterial(mat, aMat as Uint8Array)
+        this.altSessions.push({ label: `${mLabel} + ${aLabel}`, enc: cand })
+      }
     }
+    this.log(`[pair] 已准备 ${this.altSessions.length} 个候选会话`)
     this.status('配对请求已发送，请在车辆按键上确认…')
 
     const promise = this.newPending(
