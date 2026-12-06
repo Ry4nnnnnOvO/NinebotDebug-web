@@ -50,7 +50,7 @@ class NinebotBleClient {
   /* connection                                                       */
   /* ---------------------------------------------------------------- */
 
-  async connect(nameOverride = "", deviceOverride = null) {
+  async connect(nameOverride = "", deviceOverride = null, requestOptions = null) {
     if (!deviceOverride && !navigator.bluetooth) {
       throw new Error(
         "此浏览器不支持 Web Bluetooth。请使用 Bluefy（iOS）或 Chrome/Edge（桌面/Android）。"
@@ -59,10 +59,12 @@ class NinebotBleClient {
     let device = deviceOverride;
     if (!device) {
       this.status("正在打开蓝牙设备选择器…");
-      device = await navigator.bluetooth.requestDevice({
-        acceptAllDevices: true,
-        optionalServices: [UUID_SERVICE_NORDIC, UUID_SERVICE_NINEBOT],
-      });
+      device = await navigator.bluetooth.requestDevice(
+        requestOptions || {
+          acceptAllDevices: true,
+          optionalServices: [UUID_SERVICE_NORDIC, UUID_SERVICE_NINEBOT],
+        }
+      );
     } else {
       this.status("使用已发现的设备…");
     }

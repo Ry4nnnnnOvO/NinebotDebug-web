@@ -76,6 +76,12 @@ export const client = Object.assign(raw as unknown as Record<string, unknown>, {
     state.connected = true
     return identity as VehicleIdentity
   },
+  /** 用系统选择器连接（可传 filters / acceptAllDevices） */
+  async pickDevice(requestOptions?: unknown): Promise<VehicleIdentity> {
+    const identity = await raw.connect('', null, requestOptions as never)
+    state.connected = true
+    return identity as VehicleIdentity
+  },
   /** 原始 BLE 抓包开关 */
   setCapture(value: boolean): void {
     ;(raw as unknown as { debugCaptureBle: boolean }).debugCaptureBle = value
@@ -90,6 +96,7 @@ export const client = Object.assign(raw as unknown as Record<string, unknown>, {
   },
 }) as unknown as NinebotBleClient & {
   connectDevice(device: BluetoothDevice, nameOverride?: string): Promise<VehicleIdentity>
+  pickDevice(requestOptions?: unknown): Promise<VehicleIdentity>
   loginWithSecretHex(hexText: string): Promise<void>
   setCapture(value: boolean): void
 }

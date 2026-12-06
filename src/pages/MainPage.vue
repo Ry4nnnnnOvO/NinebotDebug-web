@@ -10,6 +10,7 @@ import { useToast } from '../composables/useToast'
 import { useTheme, type ThemeMode } from '../composables/useTheme'
 import { usePwa } from '../composables/usePwa'
 import { fromHex, toHex } from '../core/bytes'
+import { UUID_SERVICE_NINEBOT, UUID_SERVICE_NORDIC } from '../protocol/vendor/constants'
 import {
   capacityChoices,
   decodeCapacity,
@@ -23,15 +24,16 @@ import { ASSETS, type FirmwareAsset } from '../data/assets'
 import { labelOf } from '../data/firmware-labels'
 import { MODELS, boardOfModel, modelById, modelIdOf } from '../data/models'
 import { detectModel, modelLabel } from '../data/sn-models'
+import { SN_PREFIX_LABEL, looksLikeNinebot, snFilters } from '../data/sn-prefixes'
 import { loadFirmware } from '../services/firmware'
 import { loadBackups, loadSecrets, saveBackup } from '../services/storage'
 import { runSelfTest, type TestResult } from '../services/selftest'
 import RiskDialog from '../components/RiskDialog.vue'
 
-const VERSION = '0.7.3'
+const VERSION = '0.7.4'
 const RISK_PHRASE = '我已阅读以上内容并同意继续使用'
 
-const { state, client, connect, pair, disconnect, pushLog, clearLogs } = useClient()
+const { state, client, pair, disconnect, pushLog, clearLogs } = useClient()
 const { toasts, pushToast } = useToast()
 const { mode: themeMode, resolved: themeResolved, setMode, toggle: toggleTheme } = useTheme()
 const pwa = usePwa()
@@ -109,6 +111,8 @@ async function startScan(): Promise<void> {
     scan.addEventListener('advertisementreceived', (event: any) => {
       const device: BluetoothDevice = event.device
       if (deviceMap.has(device.id)) return
+      // 默认只保留像九号序列号的广播名，避免列表里全是无关设备
+      if (!showAllDevices.value && !looksLikeNinebot(device.name)) return
       deviceMap.set(device.id, device)
       devices.value.push({
         id: device.id,
@@ -143,7 +147,16 @@ function stopScan(): void {
 async function doPicker(): Promise<void> {
   busy.value = true
   try {
-    await connect()
+    // 默认按序列号前缀过滤；用户可在「关于」里放开关闭
+    const options = showAllDevices.value
+      ? { acceptAllDevices: true, optionalServices: [UUID_SERVICE_NORDIC, UUID_SERVICE_NINEBOT] }
+      : { filters: snFilters(), optionalServices: [UUID_SERVICE_NORDIC, UUID_SERVICE_NINEBOT] }
+    pushLog(
+      showAllDevices.value
+        ? '打开系统选择器（显示全部设备）…'
+        : `打开系统选择器（只显示前缀 ${SN_PREFIX_LABEL}）…`,
+    )
+    await client.pickDevice(options)
     await afterConnect()
   } catch (error) {
     pushToast(`连接失败：${(error as Error).message}`, 'error', 5000)
@@ -385,6 +398,12 @@ const bfgBusy = ref(false)
 const bfgConfirmOpen = ref(false)
 const flashConfirmOpen = ref(false)
 const pairGuideOpen = ref(false)
+/** 是否显示全部 BLE 设备（默认按序列号前缀过滤） */
+const showAllDevices = ref(localStorage.getItem('nb.showAllDevices') === '1')
+watch(showAllDevices, (v) => {
+  localStorage.setItem('nb.showAllDevices', v ? '1' : '0')
+  pushLog(v ? '蓝牙过滤已关闭：将显示全部设备' : '蓝牙过滤已开启：只显示九号序列号前缀设备', 'warn')
+})
 const captureBle = ref(false)
 const manualSecret = ref('')
 watch(captureBle, (v) => {
@@ -956,6 +975,15 @@ onBeforeUnmount(() => stopScan())
           {{ test.ok ? '自检通过 · 可以继续' : '存在失败项，请勿写入' }}
         </div>
       </div>
+      <div class="opt-row">
+        <span class="opt-k">显示全部蓝牙设备</span>
+        <input v-model="showAllDevices" type="checkbox" />
+      </div>
+      <p class="muted" style="margin: 0 0 8px">
+        默认只显示九号车型序列号前缀的设备（{{ SN_PREFIX_LABEL }}）。找不到你的车、
+        或车名被改过时，再打开这个开关，系统选择器就会列出附近全部 BLE 设备。
+      </p>
+
       <div class="opt-row">
         <span class="opt-k">手动密钥登录</span>
         <button class="btn sm" @click="manualLogin">用该密钥</button>
