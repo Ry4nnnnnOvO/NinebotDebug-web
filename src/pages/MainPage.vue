@@ -248,6 +248,20 @@ async function doLogin(): Promise<void> {
   }
 }
 
+/** 连接卡里的动态提示：按当前所处阶段告诉用户下一步做什么 */
+const connectHint = computed(() => {
+  if (!state.connected) {
+    return '仪表通电后点「扫描」，在系统选择器里选广播名为车辆 SN 的设备（14 位，如 2PDEL2531J1285）。'
+  }
+  if (state.authenticated) {
+    return '已认证完成，可以刷写固件、调容量档、改灯条颜色。'
+  }
+  if (hasSavedKey.value) {
+    return '这台车本机已有密钥，点「认证」即可免按键登录；换过手机才需要重新配对。'
+  }
+  return '首次连接这台车：点「配对」→ 仪表闪灯或响提示 → 60 秒内按车上确认键。'
+})
+
 const hasSavedKey = computed(() => {
   const serial = state.identity?.serial
   return !!(serial && loadSecrets()[serial])
@@ -365,6 +379,7 @@ const capacityIndex = ref(0)
 const bfgBusy = ref(false)
 const bfgConfirmOpen = ref(false)
 const flashConfirmOpen = ref(false)
+const pairGuideOpen = ref(false)
 const rawConfirmOpen = ref(false)
 
 const choices = computed(() => capacityChoices(voltageCode.value))
@@ -623,13 +638,11 @@ onBeforeUnmount(() => stopScan())
         <button class="btn primary" :disabled="!state.connected || busy" @click="doLogin">认证</button>
       </div>
 
-      <p class="muted conn-hint">
-        仪表通电后在系统选择器里选择广播名为车辆 SN 的设备；配对需在车辆按键上确认。
-      </p>
+      <p class="muted conn-hint">{{ connectHint }}</p>
 
       <div class="foot-links">
+        <button class="link-btn" @click="pairGuideOpen = true">配对步骤说明</button>
         <button class="link-btn" @click="reconnectLast">直连上次设备</button>
-        <button class="link-btn" @click="doPicker">重新读取身份</button>
       </div>
 
       <div v-if="devices.length" class="list" style="margin-top: 4px">
@@ -895,6 +908,37 @@ onBeforeUnmount(() => stopScan())
         本项目按 MIT 许可移植，不对固件、车辆、数据或人身损害承担责任。继续即表示你自愿承担全部风险。
       </p>
     </section>
+  </div>
+
+  <!-- 配对步骤说明 -->
+  <div v-if="pairGuideOpen" class="modal-mask" @click.self="pairGuideOpen = false">
+    <div class="modal guide">
+      <h3>配对流程</h3>
+      <ol class="guide-list">
+        <li><b>准备</b>仪表通电、车辆静止撑好脚撑，手机离车 1 米内；关掉其它连着这台车的 App。</li>
+        <li><b>扫描</b>点「扫描」，在系统选择器里选广播名为 <b>车辆 SN</b> 的设备（14 位，如 2PDEL2531J1285）。</li>
+        <li><b>读身份</b>连接后自动读 0x5B，卡片里显示 SN 与车型；读不到说明选错设备或仪表没通电。</li>
+        <li><b>配对</b>点「配对」，应用会连发 3 次 0x5D 再发 0x5C，此时仪表闪灯或响提示音。</li>
+        <li><b>按键</b><b>60 秒内</b>按车上确认键（多为右把手功能键<b>长按 1–2 秒</b>，或仪表按键）。</li>
+        <li><b>认证</b>成功后自动完成 Encryption2 认证，日志出现「认证通过」，密钥存进本机。</li>
+        <li><b>以后</b>同一台车再连，直接点「认证」即可免按键，不必重复配对。</li>
+      </ol>
+
+      <div class="guide-warn">
+        <b>按了键没反应？</b>
+        <ul>
+          <li>仪表已保存过密钥：先「认证」，认证失败再考虑覆盖配对</li>
+          <li>车端没进配对模式：仪表菜单里先进入蓝牙配对，或钥匙重新上电</li>
+          <li>距离远 / 有干扰：靠近仪表，别隔着金属或车身</li>
+          <li>广播名不是 SN：名字参与密钥派生，选错设备必然配对失败</li>
+          <li>日志一直重发 <code>0x5C 重发 #n</code>：车端收到了但没人确认，检查按键位置</li>
+        </ul>
+      </div>
+
+      <div class="row btns" style="margin-top: 12px">
+        <button class="btn block" @click="pairGuideOpen = false">知道了</button>
+      </div>
+    </div>
   </div>
 
   <!-- 刷写确认 -->

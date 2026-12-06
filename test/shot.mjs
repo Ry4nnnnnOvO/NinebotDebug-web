@@ -89,6 +89,9 @@ try {
   await send('Runtime.evaluate', { expression: 'window.scrollTo(0,0); true' })
   await sleep(400)
 
+  await send('Runtime.evaluate', { expression: "(() => { const b = [...document.querySelectorAll('.link-btn')].find(x => x.textContent.includes('配对步骤')); if (b) b.click(); return !!b })()" })
+  await sleep(600)
+
   const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true })
   writeFileSync(out, Buffer.from(shot.result.data, 'base64'))
   console.log('saved', out)
@@ -105,6 +108,7 @@ try {
       swatches: [...document.querySelectorAll('.sw span')].map(e => e.textContent),
       about: document.querySelectorAll('.opt-row').length,
       connHint: (document.querySelector('.conn-hint')?.innerText || '').trim(),
+      linkTexts: [...document.querySelectorAll('.foot-links .link-btn')].map(b => b.textContent.trim()),
     })`,
     returnByValue: true,
   })
