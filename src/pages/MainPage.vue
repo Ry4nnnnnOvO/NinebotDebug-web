@@ -30,7 +30,7 @@ import { loadBackups, loadSecrets, saveBackup } from '../services/storage'
 import { runSelfTest, type TestResult } from '../services/selftest'
 import RiskDialog from '../components/RiskDialog.vue'
 
-const VERSION = '0.8.2'
+const VERSION = '0.8.3'
 const RISK_PHRASE = '我已阅读以上内容并同意继续使用'
 
 const { state, client, pair, disconnect, pushLog, clearLogs } = useClient()
@@ -1011,16 +1011,7 @@ onBeforeUnmount(() => stopScan())
         <span class="opt-k">添加到桌面</span>
         <button class="btn sm" @click="installApp">{{ pwa.installed.value ? '已安装' : '一键添加' }}</button>
       </div>
-      <div class="opt-row">
-        <span class="opt-k">上游仓库</span>
-        <a
-          class="opt-link"
-          href="https://github.com/EVWD1337/NinebotDebug"
-          target="_blank"
-          rel="noreferrer"
-          >EVWD1337/NinebotDebug</a
-        >
-      </div>
+
       <p class="muted" style="margin: 0 0 8px">
         鸣谢 EVWD1337 大佬开源
         <a href="https://github.com/EVWD1337/NinebotDebug" target="_blank" rel="noreferrer"
