@@ -31,7 +31,7 @@ import RiskDialog from '../components/RiskDialog.vue'
 const VERSION = '0.6.0'
 const RISK_PHRASE = '我已阅读以上内容并同意继续使用'
 
-const { state, client, connect, pair, pushLog, clearLogs } = useClient()
+const { state, client, connect, pair, disconnect, pushLog, clearLogs } = useClient()
 const { toasts, pushToast } = useToast()
 const { mode: themeMode, resolved: themeResolved, setMode, toggle: toggleTheme } = useTheme()
 const pwa = usePwa()
@@ -233,6 +233,11 @@ async function doPair(): Promise<void> {
   }
 }
 
+function doDisconnect(): void {
+  disconnect()
+  pushLog('已主动断开车辆', 'warn')
+}
+
 async function doLogin(): Promise<void> {
   const serial = state.identity?.serial
   const hex = serial ? loadSecrets()[serial] : undefined
@@ -251,15 +256,15 @@ async function doLogin(): Promise<void> {
 /** 连接卡里的动态提示：按当前所处阶段告诉用户下一步做什么 */
 const connectHint = computed(() => {
   if (!state.connected) {
-    return '仪表通电后点「扫描」，在系统选择器里选广播名为车辆 SN 的设备（14 位，如 2PDEL2531J1285）。'
+    return '仪表通电后点「连接车辆」，在系统选择器里选广播名为车辆 SN 的设备（14 位，如 2PDEL2531J1285）。'
   }
   if (state.authenticated) {
-    return '已认证完成，可以刷写固件、调容量档、改灯条颜色。'
+    return '已认证：可以刷写固件、调容量档、改灯条颜色。'
   }
   if (hasSavedKey.value) {
-    return '这台车本机已有密钥，点「认证」即可免按键登录；换过手机才需要重新配对。'
+    return '这台车本机已有密钥 → 点「用已保存密钥认证」即可，不必按键。'
   }
-  return '首次连接这台车：点「配对」→ 仪表闪灯或响提示 → 60 秒内按车上确认键。'
+  return '首次连接：点「临时配对认证」→ 仪表闪灯或响提示 → 60 秒内按车上确认键。'
 })
 
 const hasSavedKey = computed(() => {
@@ -317,11 +322,11 @@ async function doFlash(): Promise<void> {
       },
     })
     await client.flash(board, bytes, {
-      onStage: (s) => {
+      onStage: (s: string) => {
         flashStage.value = s
         pushLog(`[ota] ${s}`)
       },
-      onProgress: (p) => {
+      onProgress: (p: number) => {
         flashPercent.value = p
       },
     })
@@ -383,7 +388,7 @@ const pairGuideOpen = ref(false)
 const captureBle = ref(false)
 const manualSecret = ref('')
 watch(captureBle, (v) => {
-  client.debugCaptureBle = v
+  client.setCapture(v)
   pushLog(v ? '已开启原始 BLE 抓包' : '已关闭原始 BLE 抓包', v ? 'warn' : 'info')
 })
 
@@ -645,12 +650,22 @@ onBeforeUnmount(() => stopScan())
         <span class="v mono">{{ state.identity?.serial || '------' }}</span>
       </div>
 
-      <div class="row btns" style="margin-top: 12px">
+      <!-- 与参考实现一致的四步操作 -->
+      <div class="row two" style="margin-top: 12px">
         <button class="btn" :disabled="scanning || busy" @click="startScan">
-          {{ scanning ? '扫描中…' : '扫描' }}
+          {{ scanning ? '扫描中…' : state.connected ? '重新连接' : '连接车辆' }}
         </button>
-        <button class="btn" :disabled="!state.connected || state.authenticated || busy" @click="doPair">配对</button>
-        <button class="btn primary" :disabled="!state.connected || busy" @click="doLogin">认证</button>
+        <button
+          class="btn"
+          :disabled="!state.connected || state.authenticated || busy"
+          @click="doPair"
+        >
+          临时配对认证
+        </button>
+        <button class="btn primary" :disabled="!state.connected || busy" @click="doLogin">
+          用已保存密钥认证
+        </button>
+        <button class="btn" :disabled="!state.connected" @click="doDisconnect">断开连接</button>
       </div>
 
       <p class="muted conn-hint">{{ connectHint }}</p>

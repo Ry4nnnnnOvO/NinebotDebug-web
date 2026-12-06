@@ -1,20 +1,27 @@
 /**
  * 全局 client 状态（单例）
  *
- * 视图通过 useClient() 拿到响应式状态和方法；不直接 new NinebotBleClient。
+ * 底层协议 = 参考实现的逐字节移植（src/protocol/vendor/client.ts），
+ * 这里只做「映射到 Vue 响应式状态」和少量便捷方法。
  */
 
 import { computed, reactive, readonly } from 'vue'
-import { NinebotBleClient } from '../protocol/client'
-import type { VehicleIdentity } from '../protocol/types'
-import { loadSecrets, saveSecret } from '../services/storage'
+import { NinebotBleClient } from '../protocol/vendor/client'
 import { fromHex } from '../core/bytes'
+import { loadSecrets, saveSecret } from '../services/storage'
 
 export interface LogItem {
   id: number
   time: string
   text: string
   level: 'info' | 'ok' | 'warn' | 'error'
+}
+
+export interface VehicleIdentity {
+  savedKey: boolean
+  authParam: Uint8Array
+  serialBytes: Uint8Array
+  serial: string
 }
 
 interface ClientState {
@@ -40,42 +47,63 @@ const pushLog = (text: string, level: LogItem['level'] = 'info'): void => {
   const d = new Date()
   const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`
   state.logs.push({ id: ++seq, time, text, level })
-  if (state.logs.length > 1000) state.logs.splice(0, state.logs.length - 1000)
+  if (state.logs.length > 1500) state.logs.splice(0, state.logs.length - 1500)
 }
 
-export const client = new NinebotBleClient({
-  onLog: (m) => pushLog(m, 'info'),
-  onStatus: (m) => pushLog(`[status] ${m}`, 'info'),
-  onIdentity: (identity) => {
+const raw = new NinebotBleClient({
+  onLog: (m: string) => pushLog(m, 'info'),
+  onStatus: (m: string) => pushLog(`[status] ${m}`, 'info'),
+  onIdentity: (identity: VehicleIdentity) => {
     state.identity = identity
-    pushLog(`身份读取成功：SN=${identity.serial} savedKey=${identity.savedKey}`, 'ok')
+    pushLog(`身份: SN=${identity.serial} savedKey=${identity.savedKey}`, 'ok')
   },
   onAuthenticated: () => {
     state.authenticated = true
     pushLog('Encryption2 认证通过', 'ok')
   },
-  onDisconnected: (reason) => {
+  onDisconnected: (reason: string) => {
     state.connected = false
     state.authenticated = false
     pushLog(`已断开：${reason}`, 'warn')
   },
 })
 
-pushLog('Ninebot 工具箱已启动（协议层 TypeScript 重写版）', 'ok')
-if (typeof navigator !== 'undefined' && !navigator.bluetooth) {
-  pushLog('当前浏览器没有 Web Bluetooth：请用桌面 Chrome/Edge、Android Chrome，或 iOS Bluefy 打开', 'warn')
+/** 对外暴露的 client：在参考实现基础上补几个便捷入口 */
+export const client = Object.assign(raw as unknown as Record<string, unknown>, {
+  /** 直接连扫描列表里选中的设备 */
+  async connectDevice(device: BluetoothDevice, nameOverride = ''): Promise<VehicleIdentity> {
+    const identity = await raw.connect(nameOverride, device as never)
+    state.connected = true
+    return identity as VehicleIdentity
+  },
+  /** 原始 BLE 抓包开关 */
+  setCapture(value: boolean): void {
+    ;(raw as unknown as { debugCaptureBle: boolean }).debugCaptureBle = value
+  },
+  /** 手动填入 secret（16/32 字节 hex）直接认证 */
+  async loginWithSecretHex(hexText: string): Promise<void> {
+    const clean = String(hexText).replace(/[^0-9a-fA-F]/g, '')
+    if (clean.length !== 32 && clean.length !== 64) {
+      throw new Error('secret 需要 16 或 32 字节（32 / 64 个 hex 字符）')
+    }
+    await raw.login(fromHex(clean))
+  },
+}) as unknown as NinebotBleClient & {
+  connectDevice(device: BluetoothDevice, nameOverride?: string): Promise<VehicleIdentity>
+  loginWithSecretHex(hexText: string): Promise<void>
+  setCapture(value: boolean): void
 }
 
-/** 连接：优先用已保存的 secret 免按键登录，否则交给用户决定是否配对 */
+/** 用系统选择器连接（参考实现原生路径） */
 export async function connect(): Promise<void> {
   state.busy = true
   try {
-    const identity = await client.connect(state.deviceName)
+    const identity = (await raw.connect(state.deviceName)) as VehicleIdentity
     state.connected = true
     const secretHex = loadSecrets()[identity.serial]
     if (identity.savedKey && secretHex) {
       pushLog('尝试用本机保存的 secret 免按键登录…')
-      await client.login(fromHex(secretHex))
+      await raw.login(fromHex(secretHex))
     }
   } finally {
     state.busy = false
@@ -86,17 +114,25 @@ export async function connect(): Promise<void> {
 export async function pair(): Promise<void> {
   state.busy = true
   try {
-    const secret16 = await client.pair()
+    const secret = (await raw.pair()) as Uint8Array
     const serial = state.identity?.serial ?? 'unknown'
-    saveSecret(serial, Array.from(secret16, (b) => b.toString(16).padStart(2, '0')).join(''))
+    saveSecret(serial, Array.from(secret, (b) => b.toString(16).padStart(2, '0')).join(''))
     pushLog(`配对成功，secret 已保存（SN ${serial}）`, 'ok')
   } finally {
     state.busy = false
   }
 }
 
+/** 用本机保存的 secret 认证 */
+export async function login(): Promise<void> {
+  const serial = state.identity?.serial
+  const hexText = serial ? loadSecrets()[serial] : undefined
+  if (!hexText) throw new Error('本机没有这台车的密钥，请先临时配对')
+  await raw.login(fromHex(hexText))
+}
+
 export function disconnect(): void {
-  client.disconnect('用户主动断开')
+  raw.disconnect('用户主动断开')
   state.connected = false
   state.authenticated = false
 }
@@ -111,6 +147,7 @@ export function useClient() {
     client,
     connect,
     pair,
+    login,
     disconnect,
     clearLogs,
     pushLog,
@@ -120,4 +157,9 @@ export function useClient() {
       localStorage.setItem('nb.deviceName', name)
     },
   }
+}
+
+pushLog('九号调试已启动（协议层 = 参考实现移植版 v2）', 'ok')
+if (typeof navigator !== 'undefined' && !navigator.bluetooth) {
+  pushLog('当前浏览器没有 Web Bluetooth：请用桌面 Chrome/Edge、Android Chrome，或 iOS Bluefy 打开', 'warn')
 }

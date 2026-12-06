@@ -39,8 +39,8 @@ async function start(): Promise<void> {
       ? await readLocalFirmware(localFile.value)
       : await loadFirmware(asset!, { log: pushLog, onDetail: (m) => { stage.value = m } })
     await client.flash(board.value, firmware, {
-      onStage: (s) => { stage.value = s; pushLog(`[ota] ${s}`) },
-      onProgress: (p) => { percent.value = p },
+      onStage: (s: string) => { stage.value = s; pushLog(`[ota] ${s}`) },
+      onProgress: (p: number) => { percent.value = p },
     })
     pushToast('刷写完成', 'ok', 5000)
   } catch (error) {
