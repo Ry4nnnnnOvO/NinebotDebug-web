@@ -30,7 +30,7 @@ import { loadBackups, loadSecrets, saveBackup } from '../services/storage'
 import { runSelfTest, type TestResult } from '../services/selftest'
 import RiskDialog from '../components/RiskDialog.vue'
 
-const VERSION = '0.8.6'
+const VERSION = '0.8.7'
 const RISK_PHRASE = '我已阅读以上内容并同意继续使用'
 
 const { state, client, pair, disconnect, pushLog, clearLogs } = useClient()
@@ -604,7 +604,7 @@ onBeforeUnmount(() => stopScan())
     <div class="risk">
       <h2>风险提示</h2>
       <div class="risk-body">
-        <p><b>本项目为免费分享。</b>协议与思路来自公开的灭世大佬源码及上游 MIT 项目；<b class="warn">禁止任何形式的倒卖、代充或收费引流，发现即公开并拉黑。</b></p>
+        <p><b>本项目为免费分享。</b>协议与思路来自公开的恶世大佬源码及上游 MIT 项目；<b class="warn">禁止任何形式的倒卖、代充或收费引流，发现即公开并拉黑。</b></p>
         <p>
           本页面通过 BLE 向九号车辆写入 <b>DIS / TFT 仪表固件</b>，并可能改写 BGF 计量模块的
           <b>容量档与电压档</b>，属于实质性修改，而非只读查询。
@@ -648,7 +648,7 @@ onBeforeUnmount(() => stopScan())
     <header class="topbar">
       <div class="titles">
         <h1>九号调试</h1>
-        <div class="sub">基于 GitHub 灭世大佬源码还原实现的 Web 网页版本 · v{{ VERSION }}</div>
+        <div class="sub">基于 GitHub 恶世大佬源码还原实现的 Web 网页版本 · v{{ VERSION }}</div>
       </div>
       <button class="icon-btn" :aria-label="themeResolved === 'dark' ? '浅色' : '深色'" @click="toggleTheme">
         <svg v-if="themeResolved === 'dark'" viewBox="0 0 24 24">
