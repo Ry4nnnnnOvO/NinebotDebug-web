@@ -20,26 +20,17 @@
 
 如果这个项目帮到你，欢迎点个 **Star** ⭐ —— 是我继续维护的动力。
 
-<!-- 截图：两列并排，点击可看大图 -->
+<!-- 截图：2×2，46% 宽；3 倍超采样后降采样，字体不发虚 -->
 <p align="center">
-  <a href="docs/screenshot-dark.png">
-    <img src="docs/shot-connect-dark.png" width="46%" alt="连接车辆与固件方案（暗色）">
-  </a>
-  <a href="docs/screenshot-light.png">
-    <img src="docs/shot-connect-light.png" width="46%" alt="连接车辆与固件方案（亮色）">
-  </a>
+  <img src="docs/shot-connect.png" width="46%" alt="连接车辆：扫描、认证、配对状态">
+  <img src="docs/shot-firmware.png" width="46%" alt="固件方案：车型筛选与固件列表">
+</p>
+<p align="center">
+  <img src="docs/shot-battery.png" width="46%" alt="电池容量：读档、改档、回读校验">
+  <img src="docs/shot-about.png" width="46%" alt="关于：协议自检、主题、免责声明">
 </p>
 
-<p align="center">
-  <a href="docs/screenshot-dark.png">
-    <img src="docs/shot-lights-battery.png" width="46%" alt="灯条颜色与电池容量">
-  </a>
-  <a href="docs/screenshot-dark.png">
-    <img src="docs/shot-about.png" width="46%" alt="关于与协议自检">
-  </a>
-</p>
-
-<p align="center"><sub>左：连接与固件方案（暗 / 亮） · 下：灯条与电池容量、关于与协议自检 · 点击看完整长图</sub></p>
+<p align="center"><sub>连接车辆 · 固件方案 · 电池容量 · 关于</sub></p>
 
 ---
 
