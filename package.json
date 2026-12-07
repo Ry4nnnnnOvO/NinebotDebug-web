@@ -1,25 +1,46 @@
 {
-    "name": "ninebot-toolbox",
-    "private": true,
-    "version": "0.8.8",
-    "type": "module",
-    "scripts": {
-        "dev": "vite --host",
-        "build": "vue-tsc --noEmit && vite build",
-        "preview": "vite preview --host",
-        "test": "vitest run"
-    },
-    "dependencies": {
-        "vue": "^3.5.13",
-        "vue-router": "^4.5.0"
-    },
-    "devDependencies": {
-        "@types/web-bluetooth": "^0.0.22",
-        "@vitejs/plugin-basic-ssl": "^2.3.0",
-        "@vitejs/plugin-vue": "^5.2.1",
-        "typescript": "^5.7.2",
-        "vite": "^6.0.7",
-        "vitest": "^5.1.2",
-        "vue-tsc": "^2.2.0"
-    }
+  "name": "ninebotdebug-web",
+  "private": false,
+  "version": "0.8.8",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@types/web-bluetooth": "^0.0.22",
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^2.2.0"
+  },
+  "description": "九号电动车浏览器调试工具：固件刷写 / 电池容量标定 / 灯条颜色 / 寄存器调试（Web Bluetooth）",
+  "license": "MIT",
+  "homepage": "https://ninebotdebug.netlify.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yangslhappy/NinebotDebug-web.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yangslhappy/NinebotDebug-web/issues"
+  },
+  "keywords": [
+    "ninebot",
+    "segway",
+    "ble",
+    "web-bluetooth",
+    "vue3",
+    "firmware",
+    "esc",
+    "dashboard"
+  ],
+  "author": "NinebotDebug-web contributors"
 }
