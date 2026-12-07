@@ -30,7 +30,7 @@ import { loadBackups, loadSecrets, saveBackup } from '../services/storage'
 import { runSelfTest, type TestResult } from '../services/selftest'
 import RiskDialog from '../components/RiskDialog.vue'
 
-const VERSION = '0.9.0'
+const VERSION = '0.9.2'
 const RISK_PHRASE = '我已阅读以上内容并同意继续使用'
 
 const { state, client, pair, disconnect, pushLog, clearLogs } = useClient()
@@ -1087,8 +1087,7 @@ onBeforeUnmount(() => stopScan())
     :open="flashConfirmOpen"
     title="确认刷写固件"
     :items="flashWarnings"
-    :countdown="5"
-    check-text="我已确认车型与固件匹配，并知晓刷写途中不可断电、锁车或断开蓝牙"
+    :countdown="10"
     confirm-text="开始刷写"
     danger
     @cancel="flashConfirmOpen = false"

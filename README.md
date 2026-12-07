@@ -20,17 +20,15 @@
 
 如果这个项目帮到你，欢迎点个 **Star** ⭐ —— 是我继续维护的动力。
 
-<!-- 截图：iPhone 17 Pro 实机尺寸（402×874 pt @3x → 402×874），四张等高 -->
+<!-- 截图：iPhone 17 Pro 实机整屏，四张一行、带间隔 -->
 <p align="center">
-  <img src="docs/shot-1-connect.png" width="46%" alt="连接车辆与固件方案">
-  <img src="docs/shot-2-firmware.png" width="46%" alt="固件方案与灯条颜色">
-</p>
-<p align="center">
-  <img src="docs/shot-3-battery.png" width="46%" alt="电池容量与调试台">
-  <img src="docs/shot-4-about.png" width="46%" alt="关于与免责声明">
+  <a href="docs/shot-1-connect.png"><img src="docs/shot-1-connect.png" width="21%" alt="连接车辆"></a>&nbsp;&nbsp;
+  <a href="docs/shot-2-firmware.png"><img src="docs/shot-2-firmware.png" width="21%" alt="固件方案"></a>&nbsp;&nbsp;
+  <a href="docs/shot-3-battery.png"><img src="docs/shot-3-battery.png" width="21%" alt="电池容量"></a>&nbsp;&nbsp;
+  <a href="docs/shot-4-about.png"><img src="docs/shot-4-about.png" width="21%" alt="关于"></a>
 </p>
 
-<p align="center"><sub>iPhone 17 Pro 实机尺寸截图（402×874）· 四张均为整屏</sub></p>
+<p align="center"><sub>连接车辆 · 固件方案 · 电池容量 · 关于　（iPhone 17 Pro 实机尺寸 402×874，点击看大图）</sub></p>
 
 ---
 

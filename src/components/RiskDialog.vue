@@ -24,7 +24,7 @@ const props = withDefaults(
   }>(),
   {
     items: () => [],
-    checkText: '我已了解上述风险，自愿承担后果',
+    checkText: '',
     confirmText: '确认',
     cancelText: '取消',
     danger: false,
@@ -68,7 +68,8 @@ watch(
 
 onBeforeUnmount(stopTimer)
 
-const canConfirm = computed(() => agree.value && remaining.value === 0)
+const showCheck = computed(() => !!props.checkText)
+const canConfirm = computed(() => (showCheck.value ? agree.value : true) && remaining.value === 0)
 
 /** 确认按钮文案：倒计时期间显示剩余秒数 */
 const confirmLabel = computed(() =>
@@ -91,13 +92,13 @@ const confirmLabel = computed(() =>
         </ul>
       </div>
 
-      <label class="dlg-check">
+      <label v-if="showCheck" class="dlg-check">
         <input v-model="agree" type="checkbox" />
         <span>{{ checkText }}</span>
       </label>
 
       <p v-if="remaining > 0" class="dlg-wait">
-        请仔细阅读上述风险，{{ remaining }} 秒后才能确认。
+        {{ remaining }} 秒后即可确认（{{ remaining }}s）
       </p>
 
       <div class="dlg-actions">
