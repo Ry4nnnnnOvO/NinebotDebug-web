@@ -44,13 +44,7 @@
     # 注意：不要写 bluetooth=*，部分 WebView/旧内核会因未知特性名整条头解析失败
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
 
-# 使用 hash 路由，兜底到 index.html
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
-
-# 仓库与 Issues 的跳转入口（应用/文档里只引用自有域名，不暴露账号）
+# 仓库与 Issues 的跳转入口（放在兜底规则之前，否则会被 /* 吃掉）
 [[redirects]]
   from = "/repo"
   to = "https://github.com/yangslhappy/NinebotDebug-web"
@@ -62,3 +56,10 @@
   to = "https://github.com/yangslhappy/NinebotDebug-web/issues"
   status = 302
   force = true
+
+# 使用 hash 路由，兜底到 index.html
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
