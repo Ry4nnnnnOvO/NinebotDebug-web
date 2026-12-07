@@ -20,17 +20,17 @@
 
 如果这个项目帮到你，欢迎点个 **Star** ⭐ —— 是我继续维护的动力。
 
-<!-- 截图：2×2，46% 宽；3 倍超采样后降采样，字体不发虚 -->
+<!-- 截图：iPhone 17 Pro 实机尺寸（402×874 pt @3x → 402×874），四张等高 -->
 <p align="center">
-  <img src="docs/shot-connect.png" width="46%" alt="连接车辆：扫描、认证、配对状态">
-  <img src="docs/shot-firmware.png" width="46%" alt="固件方案：车型筛选与固件列表">
+  <img src="docs/shot-1-connect.png" width="46%" alt="连接车辆与固件方案">
+  <img src="docs/shot-2-firmware.png" width="46%" alt="固件方案与灯条颜色">
 </p>
 <p align="center">
-  <img src="docs/shot-battery.png" width="46%" alt="电池容量：读档、改档、回读校验">
-  <img src="docs/shot-about.png" width="46%" alt="关于：协议自检、主题、免责声明">
+  <img src="docs/shot-3-battery.png" width="46%" alt="电池容量与调试台">
+  <img src="docs/shot-4-about.png" width="46%" alt="关于与免责声明">
 </p>
 
-<p align="center"><sub>连接车辆 · 固件方案 · 电池容量 · 关于</sub></p>
+<p align="center"><sub>iPhone 17 Pro 实机尺寸截图（402×874）· 四张均为整屏</sub></p>
 
 ---
 
