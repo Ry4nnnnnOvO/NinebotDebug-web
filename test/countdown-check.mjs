@@ -101,6 +101,10 @@ try {
   await probe('t≈2.5s')
   await sleep(3200)
   await probe('t≈6s ')
+  await sleep(2500)
+  await probe('t≈8.5s')
+  await sleep(2500)
+  await probe('t≈11s')
 } finally {
   proc.kill()
 }
