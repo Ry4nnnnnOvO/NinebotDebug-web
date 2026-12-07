@@ -5,7 +5,7 @@
  * 只有勾选确认项，确认按钮才可用。
  */
 
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 const props = withDefaults(
   defineProps<{
@@ -19,6 +19,8 @@ const props = withDefaults(
     cancelText?: string
     /** 危险操作：确认按钮红色 */
     danger?: boolean
+    /** 强制等待秒数：倒计时结束前确认按钮不可点（0 表示不等待） */
+    countdown?: number
   }>(),
   {
     items: () => [],
@@ -26,21 +28,52 @@ const props = withDefaults(
     confirmText: '确认',
     cancelText: '取消',
     danger: false,
+    countdown: 0,
   },
 )
 
 const emit = defineEmits<{ (e: 'confirm'): void; (e: 'cancel'): void }>()
 
 const agree = ref(false)
+/** 强制等待剩余秒数 */
+const remaining = ref(0)
+let timer: number | null = null
+
+function stopTimer(): void {
+  if (timer !== null) {
+    window.clearInterval(timer)
+    timer = null
+  }
+}
 
 watch(
   () => props.open,
   (v) => {
-    if (v) agree.value = false
+    stopTimer()
+    if (!v) return
+    agree.value = false
+    remaining.value = props.countdown && props.countdown > 0 ? props.countdown : 0
+    if (remaining.value > 0) {
+      timer = window.setInterval(() => {
+        remaining.value -= 1
+        if (remaining.value <= 0) {
+          remaining.value = 0
+          stopTimer()
+        }
+      }, 1000)
+    }
   },
+  { immediate: true },
 )
 
-const canConfirm = computed(() => agree.value)
+onBeforeUnmount(stopTimer)
+
+const canConfirm = computed(() => agree.value && remaining.value === 0)
+
+/** 确认按钮文案：倒计时期间显示剩余秒数 */
+const confirmLabel = computed(() =>
+  remaining.value > 0 ? `${props.confirmText}（${remaining.value}s）` : props.confirmText,
+)
 </script>
 
 <template>
@@ -63,6 +96,10 @@ const canConfirm = computed(() => agree.value)
         <span>{{ checkText }}</span>
       </label>
 
+      <p v-if="remaining > 0" class="dlg-wait">
+        请仔细阅读上述风险，{{ remaining }} 秒后才能确认。
+      </p>
+
       <div class="dlg-actions">
         <button class="btn" @click="emit('cancel')">{{ cancelText }}</button>
         <button
@@ -71,7 +108,7 @@ const canConfirm = computed(() => agree.value)
           :disabled="!canConfirm"
           @click="emit('confirm')"
         >
-          {{ confirmText }}
+          {{ confirmLabel }}
         </button>
       </div>
     </div>
@@ -150,6 +187,13 @@ const canConfirm = computed(() => agree.value)
   margin-top: 1px;
   accent-color: var(--danger);
 }
+.dlg-wait {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--dim);
+  text-align: center;
+}
+
 .dlg-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;

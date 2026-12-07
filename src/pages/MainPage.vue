@@ -30,7 +30,7 @@ import { loadBackups, loadSecrets, saveBackup } from '../services/storage'
 import { runSelfTest, type TestResult } from '../services/selftest'
 import RiskDialog from '../components/RiskDialog.vue'
 
-const VERSION = '0.8.9'
+const VERSION = '0.9.0'
 const RISK_PHRASE = '我已阅读以上内容并同意继续使用'
 
 const { state, client, pair, disconnect, pushLog, clearLogs } = useClient()
@@ -1013,6 +1013,23 @@ onBeforeUnmount(() => stopScan())
         <button class="btn sm" @click="installApp">{{ pwa.installed.value ? '已安装' : '一键添加' }}</button>
       </div>
 
+      <div class="opt-row">
+        <span class="opt-k">本项目地址</span>
+        <a
+          class="opt-link"
+          href="https://github.com/yangslhappy/NinebotDebug-web"
+          target="_blank"
+          rel="noreferrer"
+          >yangslhappy/NinebotDebug-web</a
+        >
+      </div>
+      <p class="muted" style="margin: 0 0 8px">
+        源码全部开源（MIT），问题反馈与改进建议欢迎提到
+        <a href="https://github.com/yangslhappy/NinebotDebug-web/issues" target="_blank" rel="noreferrer"
+          >Issues</a
+        >；觉得好用就给个 <b>Star ⭐</b>。
+      </p>
+
       <p class="muted" style="margin: 0 0 8px">
         鸣谢 EVWD1337（恶世）大佬开源
         <a href="https://github.com/EVWD1337/NinebotDebug" target="_blank" rel="noreferrer"
@@ -1070,6 +1087,7 @@ onBeforeUnmount(() => stopScan())
     :open="flashConfirmOpen"
     title="确认刷写固件"
     :items="flashWarnings"
+    :countdown="5"
     check-text="我已确认车型与固件匹配，并知晓刷写途中不可断电、锁车或断开蓝牙"
     confirm-text="开始刷写"
     danger
