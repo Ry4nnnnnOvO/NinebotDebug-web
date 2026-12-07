@@ -30,13 +30,13 @@ import { loadBackups, loadSecrets, saveBackup } from '../services/storage'
 import { runSelfTest, type TestResult } from '../services/selftest'
 import RiskDialog from '../components/RiskDialog.vue'
 
-const VERSION = '0.9.4'
+const VERSION = '0.9.5'
 const RISK_PHRASE = '我已阅读以上内容并同意继续使用'
 
 const { state, client, pair, disconnect, pushLog, clearLogs } = useClient()
 const { toasts, pushToast } = useToast()
 const { mode: themeMode, resolved: themeResolved, setMode, toggle: toggleTheme } = useTheme()
-const pwa = usePwa()
+usePwa() // 仅用于注册 Service Worker
 
 /* ------------------------------------------------------------ 环境检测 */
 const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
@@ -405,20 +405,11 @@ watch(showAllDevices, (v) => {
   pushLog(v ? '蓝牙过滤已关闭：将显示全部设备' : '蓝牙过滤已开启：只显示九号序列号前缀设备', 'warn')
 })
 const captureBle = ref(false)
-const manualSecret = ref('')
 watch(captureBle, (v) => {
   client.setCapture(v)
   pushLog(v ? '已开启原始 BLE 抓包' : '已关闭原始 BLE 抓包', v ? 'warn' : 'info')
 })
 
-async function manualLogin(): Promise<void> {
-  try {
-    await client.loginWithSecretHex(manualSecret.value)
-    pushToast('已用该密钥认证成功', 'ok')
-  } catch (error) {
-    pushToast(`认证失败：${(error as Error).message}`, 'error', 6000)
-  }
-}
 const rawConfirmOpen = ref(false)
 
 const choices = computed(() => capacityChoices(voltageCode.value))
@@ -572,12 +563,6 @@ async function doSelfTest(): Promise<void> {
   } finally {
     testing.value = false
   }
-}
-
-async function installApp(): Promise<void> {
-  const result = await pwa.install()
-  if (result === 'unavailable') pushToast('请用浏览器菜单「添加到主屏幕」', 'info', 4000)
-  else if (result === 'accepted') pushToast('已添加到主屏幕', 'ok')
 }
 
 const themeOptions: Array<{ key: ThemeMode; label: string }> = [
@@ -996,22 +981,6 @@ onBeforeUnmount(() => stopScan())
         默认只显示九号车型序列号前缀的设备（{{ SN_PREFIX_LABEL }}）。找不到你的车、
         或车名被改过时，再打开这个开关，系统选择器就会列出附近全部 BLE 设备。
       </p>
-
-      <div class="opt-row">
-        <span class="opt-k">手动密钥登录</span>
-        <button class="btn sm" @click="manualLogin">用该密钥</button>
-      </div>
-      <input
-        v-model="manualSecret"
-        class="input mono"
-        placeholder="填入 32/64 位 hex secret（配对失败时兜底）"
-        style="margin-top: 6px"
-      />
-
-      <div class="opt-row">
-        <span class="opt-k">添加到桌面</span>
-        <button class="btn sm" @click="installApp">{{ pwa.installed.value ? '已安装' : '一键添加' }}</button>
-      </div>
 
       <div class="opt-row">
         <span class="opt-k">本项目仓库</span>
