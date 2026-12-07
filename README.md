@@ -20,9 +20,26 @@
 
 如果这个项目帮到你，欢迎点个 **Star** ⭐ —— 是我继续维护的动力。
 
-![暗色主题](docs/screenshot-dark.png)
+<!-- 截图：两列并排，点击可看大图 -->
+<p align="center">
+  <a href="docs/screenshot-dark.png">
+    <img src="docs/shot-connect-dark.png" width="46%" alt="连接车辆与固件方案（暗色）">
+  </a>
+  <a href="docs/screenshot-light.png">
+    <img src="docs/shot-connect-light.png" width="46%" alt="连接车辆与固件方案（亮色）">
+  </a>
+</p>
 
-![亮色主题](docs/screenshot-light.png)
+<p align="center">
+  <a href="docs/screenshot-dark.png">
+    <img src="docs/shot-lights-battery.png" width="46%" alt="灯条颜色与电池容量">
+  </a>
+  <a href="docs/screenshot-dark.png">
+    <img src="docs/shot-about.png" width="46%" alt="关于与协议自检">
+  </a>
+</p>
+
+<p align="center"><sub>左：连接与固件方案（暗 / 亮） · 下：灯条与电池容量、关于与协议自检 · 点击看完整长图</sub></p>
 
 ---
 
