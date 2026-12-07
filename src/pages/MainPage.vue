@@ -30,7 +30,7 @@ import { loadBackups, loadSecrets, saveBackup } from '../services/storage'
 import { runSelfTest, type TestResult } from '../services/selftest'
 import RiskDialog from '../components/RiskDialog.vue'
 
-const VERSION = '0.8.7'
+const VERSION = '0.8.8'
 const RISK_PHRASE = '我已阅读以上内容并同意继续使用'
 
 const { state, client, pair, disconnect, pushLog, clearLogs } = useClient()
@@ -621,7 +621,7 @@ onBeforeUnmount(() => stopScan())
           特别鸣谢
           <a href="https://github.com/EVWD1337/NinebotDebug" target="_blank" rel="noreferrer"
             >EVWD1337 / NinebotDebug</a
-          >（MIT）：本项目的 BLE 协议实现、固件清单与刷写流程均移植自该仓库。
+          >（作者：恶世，MIT）：本项目的 BLE 协议实现、固件清单与刷写流程均移植自该仓库。
         </p>
         <p><b class="warn">本移植按 MIT 许可分发，作者不对固件损坏、车辆故障、数据丢失或任何人身与财产损失负责。勾选继续即表示你已知悉并自愿承担全部后果。</b></p>
       </div>
@@ -1014,7 +1014,7 @@ onBeforeUnmount(() => stopScan())
       </div>
 
       <p class="muted" style="margin: 0 0 8px">
-        鸣谢 EVWD1337 大佬开源
+        鸣谢 EVWD1337（恶世）大佬开源
         <a href="https://github.com/EVWD1337/NinebotDebug" target="_blank" rel="noreferrer"
           >NinebotDebug</a
         >（MIT）：本项目的 BLE 协议、固件清单与刷写流程均移植自该仓库。
