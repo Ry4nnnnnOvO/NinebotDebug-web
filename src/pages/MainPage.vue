@@ -30,7 +30,7 @@ import { loadBackups, loadSecrets, saveBackup } from '../services/storage'
 import { runSelfTest, type TestResult } from '../services/selftest'
 import RiskDialog from '../components/RiskDialog.vue'
 
-const VERSION = '0.9.3'
+const VERSION = '0.9.4'
 const RISK_PHRASE = '我已阅读以上内容并同意继续使用'
 
 const { state, client, pair, disconnect, pushLog, clearLogs } = useClient()
@@ -1014,20 +1014,17 @@ onBeforeUnmount(() => stopScan())
       </div>
 
       <div class="opt-row">
-        <span class="opt-k">本项目地址</span>
+        <span class="opt-k">本项目仓库</span>
         <a
           class="opt-link"
-          href="https://github.com/yangslhappy/NinebotDebug-web"
+          href="https://ninebotdebug.netlify.app/repo"
           target="_blank"
           rel="noreferrer"
-          >yangslhappy/NinebotDebug-web</a
+          >NinebotDebug-web</a
         >
       </div>
       <p class="muted" style="margin: 0 0 8px">
-        源码全部开源（MIT），问题反馈与改进建议欢迎提到
-        <a href="https://github.com/yangslhappy/NinebotDebug-web/issues" target="_blank" rel="noreferrer"
-          >Issues</a
-        >；觉得好用就给个 <b>Star ⭐</b>。
+        源码全部开源（MIT），问题反馈与改进建议欢迎提到 Issues；觉得好用就给个 <b>Star ⭐</b>。
       </p>
 
       <p class="muted" style="margin: 0 0 8px">

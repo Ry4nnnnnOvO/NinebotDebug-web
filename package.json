@@ -1,7 +1,7 @@
 {
   "name": "ninebotdebug-web",
   "private": false,
-  "version": "0.9.3",
+  "version": "0.9.4",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -25,13 +25,6 @@
   "description": "九号电动车浏览器调试工具：固件刷写 / 电池容量标定 / 灯条颜色 / 寄存器调试（Web Bluetooth）",
   "license": "MIT",
   "homepage": "https://ninebotdebug.netlify.app",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/yangslhappy/NinebotDebug-web.git"
-  },
-  "bugs": {
-    "url": "https://github.com/yangslhappy/NinebotDebug-web/issues"
-  },
   "keywords": [
     "ninebot",
     "segway",

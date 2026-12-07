@@ -49,3 +49,16 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# 仓库与 Issues 的跳转入口（应用/文档里只引用自有域名，不暴露账号）
+[[redirects]]
+  from = "/repo"
+  to = "https://github.com/yangslhappy/NinebotDebug-web"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/issues"
+  to = "https://github.com/yangslhappy/NinebotDebug-web/issues"
+  status = 302
+  force = true

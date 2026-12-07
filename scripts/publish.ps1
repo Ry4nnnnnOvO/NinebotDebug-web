@@ -43,9 +43,17 @@ function Set-StopBuilds([bool]$value) {
 if ($Push) {
   $gt = $env:GITHUB_TOKEN
   if (-not $gt) { throw "需要 GITHUB_TOKEN 才能推送" }
-  $repo = "https://x-access-token:$gt@github.com/yangslhappy/NinebotDebug-web.git"
-  git push $repo main
-  git push "https://x-access-token:$gt@github.com/yangslhappy/NinebotDebug-web-5f6bf.git" main
+
+  # 从本地 remote 读取地址，脚本里不写死账号
+  $origin = (git remote get-url origin).Trim()
+  if (-not $origin) { throw "未配置 git remote origin" }
+  $nettlifyRepo = $origin -replace '^https://', "https://x-access-token:$gt@"
+
+  # Netlify 实际构建的仓库（若存在同名 -5f6bf 副本则一并推送）
+  $mirror = $nettlifyRepo -replace '\.git$', '-5f6bf.git'
+
+  git push $nettlifyRepo main
+  try { git push $mirror main } catch { Write-Host "（镜像仓库不存在，跳过）" }
 }
 
 # 1) 解锁 + 触发构建

@@ -20,6 +20,8 @@
 
 如果这个项目帮到你，欢迎点个 **Star** ⭐ —— 是我继续维护的动力。
 
+仓库：<https://ninebotdebug.netlify.app/repo> · 问题反馈：<https://ninebotdebug.netlify.app/issues>
+
 <!-- 截图：iPhone 17 Pro 实机整屏，四张一行、带间隔 -->
 <p align="center">
   <a href="docs/shot-1-connect.png"><img src="docs/shot-1-connect.png" width="21%" alt="连接车辆"></a>&nbsp;&nbsp;
