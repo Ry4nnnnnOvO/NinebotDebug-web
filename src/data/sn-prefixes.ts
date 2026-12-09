@@ -1,7 +1,7 @@
 /**
  * 九号支持机型的序列号前缀
  *
- * 全部取自上游 NinebotDebug 的 MODEL_ENTRIES（20 条 / 19 个唯一前缀）：
+ * 基础列表取自上游 NinebotDebug 的 MODEL_ENTRIES（20 条 / 19 个唯一前缀），另补充用户提供的 0QDC：
  *   2PDE MzMIX 2025 · 2PDA MzMAX 2025 / MMAX2 110P · 0WDA MzMIX 2024
  *   2PDD Mz110 · 2VDA MMAX110 Mk2 · 1RDA MMAX2 110P · 1RDF MMAX2 110P EVA
  *   N4DE Dz110P · N4DI Dz110P Mk2 · 1PDB Kz110 · 0KDK F2z110 MAX
@@ -37,6 +37,7 @@ export const SN_PREFIXES: SnPrefixInfo[] = [
   { prefix: '4LDA', model: 'Mz3 30' },
   { prefix: '4LDB', model: 'Mz3 30 闪骑' },
   { prefix: '2HDC', model: 'N3 70c' },
+  { prefix: '0QDC', model: 'Unknown' },
 ]
 
 /** 供 UI 展示的一行说明 */
