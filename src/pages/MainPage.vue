@@ -22,7 +22,7 @@ import {
 import type { BfgState } from '../protocol/types'
 import { ASSETS, type FirmwareAsset } from '../data/assets'
 import { labelOf } from '../data/firmware-labels'
-import { MODELS, boardOfModel, modelById, modelIdOf } from '../data/models'
+import { MODELS, modelById, modelIdOf } from '../data/models'
 import { detectModel, modelLabel } from '../data/sn-models'
 import { SN_PREFIX_LABEL, looksLikeNinebot, snFilters } from '../data/sn-prefixes'
 import { loadFirmware, readLocalFirmware } from '../services/firmware'
@@ -284,7 +284,10 @@ const hasSavedKey = computed(() => {
 })
 
 /* ------------------------------------------------------------ 固件 */
-const firmware = Object.entries(ASSETS).map(([key, asset]) => ({
+const tftModels = MODELS.filter((model) => model.board === 'TFT')
+const firmware = Object.entries(ASSETS).filter(([key]) =>
+  tftModels.some((model) => model.id === modelIdOf(key)),
+).map(([key, asset]) => ({
   key,
   asset: asset as FirmwareAsset,
   label: labelOf(key, (asset as FirmwareAsset).label),
@@ -292,12 +295,11 @@ const firmware = Object.entries(ASSETS).map(([key, asset]) => ({
 }))
 
 const customFirmware = ref<{ key: string; asset: FirmwareAsset; label: { name: string; kind: string; note?: string }; modelId: string } | null>(null)
-const customBoard = ref<'DIS' | 'TFT'>('TFT')
 const customFile = ref<File | null>(null)
 const customInput = ref<HTMLInputElement | null>(null)
 
 const modelFilter = ref<string>('all')
-const selectedKey = ref<string>(firmware.find((f) => f.modelId === 'dis')?.key ?? '')
+const selectedKey = ref<string>(firmware[0]?.key ?? '')
 const flashBusy = ref(false)
 const flashPercent = ref(0)
 const flashStage = ref('')
@@ -309,7 +311,7 @@ const selected = computed(() => customFirmware.value?.key === selectedKey.value
   ? customFirmware.value
   : firmware.find((f) => f.key === selectedKey.value) ?? null)
 const selectedModel = computed(() =>
-  selected.value?.key === 'CUSTOM_LOCAL' ? { name: '自定义固件', board: customBoard.value } :
+  selected.value?.key === 'CUSTOM_LOCAL' ? { name: '自定义固件', board: 'TFT' } :
     selected.value ? modelById(selected.value.modelId) : modelById(modelFilter.value),
 )
 
@@ -333,7 +335,7 @@ function onCustomFirmware(event: Event): void {
     key: 'CUSTOM_LOCAL',
     asset: { file: file.name, sha: '', size: file.size, label: `自定义固件 · ${file.name}` },
     label: { name: `自定义固件 · ${file.name}`, kind: '自定义' },
-    modelId: customBoard.value === 'TFT' ? 'tft' : 'dis',
+    modelId: 'tft',
   }
   selectedKey.value = 'CUSTOM_LOCAL'
   modelFilter.value = 'all'
@@ -353,7 +355,6 @@ async function doFlash(): Promise<void> {
   flashBusy.value = true
   flashPercent.value = 0
   flashStage.value = '准备中…'
-  const board = selected.value.key === 'CUSTOM_LOCAL' ? customBoard.value : boardOfModel(selected.value.modelId)
   try {
     const file = customFile.value
     if (selected.value.key === 'CUSTOM_LOCAL' && !file) throw new Error('请重新选择本地固件')
@@ -365,7 +366,7 @@ async function doFlash(): Promise<void> {
         flashStage.value = m
       },
       })
-    await client.flash(board, bytes, {
+    await client.flash(bytes, {
       onStage: (s: string) => {
         flashStage.value = s
         pushLog(`[ota] ${s}`)
@@ -622,7 +623,7 @@ onBeforeUnmount(() => stopScan())
       <div class="risk-body">
         <p><b>本项目为免费分享。</b>协议与思路来自公开的恶世大佬源码及上游 MIT 项目；<b class="warn">禁止任何形式的倒卖、代充或收费引流，发现即公开并拉黑。</b></p>
         <p>
-          本页面通过 BLE 向九号车辆写入 <b>DIS / TFT 仪表固件</b>，并可能改写 BGF 计量模块的
+          本页面通过 BLE 向九号车辆写入 <b>TFT 仪表固件</b>，并可能改写 BGF 计量模块的
           <b>容量档与电压档</b>，属于实质性修改，而非只读查询。
         </p>
         <p>
@@ -765,12 +766,12 @@ onBeforeUnmount(() => stopScan())
     <section class="card">
       <div class="sec-hd">
         <h2>固件方案</h2>
-        <span class="right muted">{{ selectedModel?.board === 'TFT' ? '仅 TFT' : '仅 DIS' }}</span>
+        <span class="right muted">仅 TFT</span>
       </div>
 
       <div class="chips">
         <button
-          v-for="m in [{ id: 'all', name: '全部车型', desc: '' }, ...MODELS]"
+          v-for="m in [{ id: 'all', name: '全部车型', desc: '' }, ...tftModels]"
           :key="m.id"
           class="chip-btn"
           :class="{ on: modelFilter === m.id }"
@@ -785,10 +786,6 @@ onBeforeUnmount(() => stopScan())
         <div class="picked-hd"><span>自定义固件</span><span class="chip plain" style="margin-left: auto">手机本地选择</span></div>
         <input ref="customInput" type="file" accept=".bin,.tft,application/octet-stream" hidden @change="onCustomFirmware" />
         <div style="display: flex; gap: 8px; align-items: center; margin-top: 8px">
-          <select v-model="customBoard" class="input" aria-label="自定义固件板卡">
-            <option value="TFT">TFT 彩屏</option>
-            <option value="DIS">DIS 仪表</option>
-          </select>
           <button class="btn" type="button" @click="chooseCustomFirmware">选择本地固件</button>
         </div>
       </div>
@@ -819,7 +816,7 @@ onBeforeUnmount(() => stopScan())
         <div class="picked-hd">
           <span class="dot" :class="selected ? 'warn' : ''"></span>
           <span>已选固件</span>
-          <span class="chip plain" style="margin-left: auto">{{ selectedKey === 'CUSTOM_LOCAL' ? customBoard : selectedModel?.name ?? '未选择' }}</span>
+          <span class="chip plain" style="margin-left: auto">{{ selectedKey === 'CUSTOM_LOCAL' ? 'TFT' : selectedModel?.name ?? '未选择' }}</span>
         </div>
         <div class="picked-name">{{ selected ? selected.label.name : '请先在上方选择固件' }}</div>
       </div>

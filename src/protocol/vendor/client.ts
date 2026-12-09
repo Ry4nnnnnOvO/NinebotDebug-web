@@ -8,7 +8,7 @@
 import { concat, hex, randomBytes, readI32LE, readU16LE, sleep, u32le } from './bytes';
 import { md5 } from './crypto';
 import { Encryption2 } from './encryption2';
-import { CMD_IAP_BEGIN, CMD_IAP_CRC, CMD_IAP_RESET, CMD_IAP_WRITE, CMD_WRITE_NR, DIS_BEGIN_TIMEOUT_MS, DIS_BOARD_ID, DIS_CRC_TIMEOUT_MS, DIS_HANDLE_RGB1_INDEX, DIS_HANDLE_RGB2_INDEX, DIS_IAP_LENGTH, DIS_WRITE_TIMEOUT_MS, HANDLE_RGB_GATT_WAIT_MS, HANDLE_RGB_WRITE_INTERVAL_MS, IAP_RESET_SETTLE_MS, PROTOCOL2_BT_ID, TFT_BEGIN_TIMEOUT_MS, TFT_BOARD_ID, TFT_CRC_TIMEOUT_MS, TFT_IAP_LENGTH, TFT_SMALL_PACKET_INTERVAL_MS, TFT_WRITE_TIMEOUT_MS, UUID_RX_NINEBOT, UUID_RX_NORDIC, UUID_SERVICE_NINEBOT, UUID_SERVICE_NORDIC, UUID_TX_NINEBOT, UUID_TX_NORDIC, calculateIapCrc } from './constants';
+import { CMD_IAP_BEGIN, CMD_IAP_CRC, CMD_IAP_RESET, CMD_IAP_WRITE, CMD_WRITE_NR, DIS_BOARD_ID, DIS_HANDLE_RGB1_INDEX, DIS_HANDLE_RGB2_INDEX, HANDLE_RGB_GATT_WAIT_MS, HANDLE_RGB_WRITE_INTERVAL_MS, IAP_RESET_SETTLE_MS, PROTOCOL2_BT_ID, TFT_BEGIN_TIMEOUT_MS, TFT_BOARD_ID, TFT_CRC_TIMEOUT_MS, TFT_IAP_LENGTH, TFT_SMALL_PACKET_INTERVAL_MS, TFT_WRITE_TIMEOUT_MS, UUID_RX_NINEBOT, UUID_RX_NORDIC, UUID_SERVICE_NINEBOT, UUID_SERVICE_NORDIC, UUID_TX_NINEBOT, UUID_TX_NORDIC, calculateIapCrc } from './constants';
 function bytesToHex(bytes) {
   let s = '';
   for (let i = 0; i < bytes.length; i++) s += bytes[i].toString(16).padStart(2, '0');
@@ -557,10 +557,8 @@ class NinebotBleClient {
     await this.sendEncryptedNoWait(plain, true);
   }
 
-  /** 统一 OTA 入口：boardId 为 0x01(DIS) 或 0x23(TFT) */
-  async flash(boardId, firmware, listener) {
-    if (boardId === TFT_BOARD_ID) return this.startTftOta(firmware, listener);
-    return this.startDisOta(firmware, listener);
+  async flash(firmware, listener) {
+    return this.startTftOta(firmware, listener);
   }
 
   /* ---------------------------------------------------------------- */
@@ -659,91 +657,6 @@ class NinebotBleClient {
   static iapPayload(response) {
     if (!response || response.length <= 7) return new Uint8Array(0);
     return response.slice(7);
-  }
-
-  /* ---------------------------------------------------------------- */
-  /* DIS OTA                                                          */
-  /* ---------------------------------------------------------------- */
-
-  async startDisOta(firmware, listener) {
-    if (!this.authenticated) throw new Error("车辆尚未完成 Encryption2 认证");
-    if (this.otaInProgress) throw new Error("已有 OTA 或诊断操作正在执行");
-    if (!firmware || firmware.length === 0) throw new Error("DIS 固件为空");
-    this.otaInProgress = true;
-    try {
-      await this.runDisOta(firmware, listener);
-    } finally {
-      this.otaInProgress = false;
-    }
-  }
-
-  async runDisOta(firmware, otaListener) {
-    const crc = calculateIapCrc(firmware);
-    const packetCount = Math.ceil(firmware.length / DIS_IAP_LENGTH);
-    otaListener?.onStage(
-      `DIS OTA：trans_mode=1，IAP BEGIN，size=${firmware.length}，packets=${packetCount}`
-    );
-
-    const beginResponse = await this.sendBoardIapAndWait(
-      DIS_BOARD_ID,
-      CMD_IAP_BEGIN,
-      0,
-      u32le(firmware.length),
-      DIS_BEGIN_TIMEOUT_MS,
-      "DIS IAP BEGIN",
-      -1
-    );
-    NinebotBleClient.requireIapSuccess(beginResponse, "DIS IAP BEGIN");
-
-    let retryCount = 0;
-    for (let packetIndex = 0; packetIndex < packetCount; packetIndex++) {
-      const offset = packetIndex * DIS_IAP_LENGTH;
-      const length = Math.min(DIS_IAP_LENGTH, firmware.length - offset);
-      const chunk = new Uint8Array(DIS_IAP_LENGTH);
-      chunk.set(firmware.subarray(offset, offset + length));
-
-      const response = await this.sendBoardIapAndWait(
-        DIS_BOARD_ID,
-        CMD_IAP_WRITE,
-        packetIndex & 0xff,
-        chunk,
-        DIS_WRITE_TIMEOUT_MS,
-        `DIS IAP WRITE ${packetIndex}`,
-        -1
-      );
-      const status = response[6];
-      if (status === 5 && retryCount < 3) {
-        retryCount++;
-        packetIndex--;
-        otaListener?.onStage(`DIS 请求重传，第 ${packetIndex + 1} 包，重试 ${retryCount}/3`);
-        continue;
-      }
-      if (status !== 0) {
-        throw new Error(`DIS IAP WRITE 失败，status=${status}，packet=${packetIndex}`);
-      }
-      retryCount = 0;
-      const completed = packetIndex + 1;
-      const percent = Math.min(99, Math.floor((completed * 100) / packetCount));
-      otaListener?.onProgress(percent, completed, packetCount);
-    }
-
-    otaListener?.onStage(`DIS 分包完成，发送 IAP CRC 0x${crc.toString(16).toUpperCase().padStart(8, "0")}`);
-    const crcResponse = await this.sendBoardIapAndWait(
-      DIS_BOARD_ID,
-      CMD_IAP_CRC,
-      0,
-      u32le(crc),
-      DIS_CRC_TIMEOUT_MS,
-      "DIS IAP CRC",
-      -1
-    );
-    NinebotBleClient.requireIapSuccess(crcResponse, "DIS IAP CRC");
-
-    otaListener?.onStage("DIS IAP CRC 成功，发送 IAP RESET");
-    await this.sendBoardIapNoWait(DIS_BOARD_ID, CMD_IAP_RESET, 0, new Uint8Array(0));
-    await sleep(IAP_RESET_SETTLE_MS);
-    otaListener?.onProgress(100, packetCount, packetCount);
-    otaListener?.onStage("DIS OTA 完成；若蓝牙断开，等待仪表重启");
   }
 
   /* ---------------------------------------------------------------- */
