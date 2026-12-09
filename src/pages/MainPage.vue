@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 九号调试 · 单页（v0.6）
- * 布局参照原生版：步骤条 → 设备卡 → 连接与认证 → 固件方案 → 灯条 → 调试台 → 日志 → 关于
+ * 布局参照原生版：步骤条 → 设备卡 → 连接与认证 → 固件方案 → 调试台 → 日志 → 关于
  */
 
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
@@ -261,7 +261,7 @@ const connectHint = computed(() => {
     return '仪表通电后点「连接车辆」，在系统选择器里选广播名为车辆 SN 的设备（14 位，如 2PDE********）。'
   }
   if (state.authenticated) {
-    return '已认证：可以刷写固件、改灯条颜色。'
+    return '已认证：可以刷写固件。'
   }
   if (hasSavedKey.value) {
     return '这台车本机已有密钥 → 点「用已保存密钥认证」即可，不必按键。'
@@ -371,45 +371,6 @@ async function doFlash(): Promise<void> {
     pushToast(`刷写失败：${(error as Error).message}`, 'error', 7000)
   } finally {
     flashBusy.value = false
-  }
-}
-
-/* ------------------------------------------------------------ 灯条 */
-const QUICK_COLORS = [
-  { name: '白', hex: '#FFFFFF' },
-  { name: '红', hex: '#FF3B30' },
-  { name: '绿', hex: '#34C759' },
-  { name: '蓝', hex: '#0A84FF' },
-  { name: '关', hex: '#000000' },
-]
-
-const lightColor = ref('#FFFFFF')
-const whiteFixed = ref(true)
-const noResponseWrite = ref(true)
-const lightsBusy = ref(false)
-
-const payload = computed(() => {
-  const hex = lightColor.value
-  const r = parseInt(hex.slice(1, 3), 16)
-  const g = parseInt(hex.slice(3, 5), 16)
-  const b = parseInt(hex.slice(5, 7), 16)
-  const w = whiteFixed.value ? 255 : r === 255 && g === 255 && b === 255 ? 255 : 0
-  return new Uint8Array([r, g, b, w])
-})
-
-async function sendLights(): Promise<void> {
-  if (!state.authenticated) return pushToast('先连接并认证', 'warn')
-  lightsBusy.value = true
-  try {
-    await client.setHandleRgbColors(payload.value, payload.value.slice(), {
-      mode: noResponseWrite.value ? 'no-response' : 'with-response',
-    })
-    pushLog(`灯条 142/157 = ${toHex(payload.value)}`, 'ok')
-    pushToast('灯条指令已发送', 'ok')
-  } catch (error) {
-    pushToast(`发送失败：${(error as Error).message}`, 'error', 5000)
-  } finally {
-    lightsBusy.value = false
   }
 }
 
@@ -557,8 +518,7 @@ onBeforeUnmount(() => stopScan())
           <b class="warn">固件与车型、板卡不匹配，轻则显示异常，重则仪表黑屏、整车无法上电、动力输出异常，往往需要拆机、上编程器甚至更换仪表才能恢复。</b>
         </p>
         <p>
-          TFT 自定义固件仍处于试验阶段，未在实车完整验证；部分车型（如 MZ MIX 24 原厂仪表）的
-          RGB 灯条通常无法点亮。
+          TFT 自定义固件仍处于试验阶段，未在实车完整验证。
         </p>
         <p>操作前请逐项确认：<b class="warn">车辆归你所有或已获车主同意；车型、板卡、固件包三者一致；写入期间保持车辆通电，不锁车、不断电、不离开蓝牙范围、不切换页面。</b></p>
         <p class="thank">
@@ -767,50 +727,6 @@ onBeforeUnmount(() => stopScan())
       <p class="muted" style="margin: 8px 0 0">可浏览所有固件，完成车辆认证后才能写入。</p>
     </section>
 
-    <!-- 灯条 -->
-    <section class="card">
-      <div class="sec-hd">
-        <h2>灯条颜色</h2>
-        <span class="right muted">handle 142 / 157</span>
-      </div>
-
-      <div class="light-row">
-        <span class="wheel"><i :style="{ background: lightColor }"></i></span>
-        <div class="light-txt">
-          <div class="name">两侧同色</div>
-          <div class="sub mono">{{ toHex(payload) }}</div>
-        </div>
-        <input v-model="lightColor" type="color" class="color-mini" />
-        <button class="btn sm" :disabled="!state.authenticated || lightsBusy" @click="sendLights">发送</button>
-      </div>
-
-      <div class="swatches">
-        <span class="sw-label">测试色</span>
-        <button
-          v-for="c in QUICK_COLORS"
-          :key="c.name"
-          class="sw"
-          :class="{ on: lightColor.toUpperCase() === c.hex }"
-          :style="{ '--c': c.hex }"
-          @click="lightColor = c.hex"
-        >
-          <i></i><span>{{ c.name }}</span>
-        </button>
-      </div>
-
-      <label class="switch-row">
-        <span>第 4 字节固定 255（可能是开关位而非白通道）</span>
-        <input v-model="whiteFixed" type="checkbox" />
-      </label>
-      <label class="switch-row">
-        <span>使用无应答写（和安卓一致）</span>
-        <input v-model="noResponseWrite" type="checkbox" />
-      </label>
-      <p class="muted" style="margin: 6px 0 0">
-        彩色不亮、白色能亮：把「第 4 字节固定 255」关掉再试。都不亮：先在仪表菜单把灯效切到自定义/蓝牙模式。
-      </p>
-    </section>
-
     <!-- 调试台 -->
     <details class="card fold">
       <summary>
@@ -998,7 +914,7 @@ onBeforeUnmount(() => stopScan())
     <div class="modal">
       <h3>免责声明</h3>
       <p>本工具按 MIT 许可移植自上游公开项目，仅用于设备调试与学习研究。</p>
-      <p>固件与灯条写入均属对车辆的修改操作，存在不可逆风险。</p>
+      <p>固件写入属于对车辆的修改操作，存在不可逆风险。</p>
       <p>作者不对固件、车辆、数据或人身损害承担责任；继续即表示你自愿承担全部风险。</p>
       <div class="row btns" style="margin-top: 12px">
         <button class="btn block" @click="disclaimerOpen = false">我知道了</button>

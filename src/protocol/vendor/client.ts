@@ -1,5 +1,5 @@
 // @ts-nocheck — 逐字节移植自参考实现（MIT），保持行为一致，不做类型改写
-/* BLE 客户端：连接 / precomm / pair / login / auth / 寄存器 / RGB / OTA
+/* BLE 客户端：连接 / precomm / pair / login / auth / 寄存器 / OTA
  *
  * 逐字节保留 nninebot 网页版（MIT：EVWD1337/NinebotDebug、
  * sunce66666666/Ninebot-BFG-Calibration）的原始行为。
@@ -8,7 +8,7 @@
 import { concat, hex, randomBytes, readI32LE, readU16LE, sleep, u32le } from './bytes';
 import { md5 } from './crypto';
 import { Encryption2 } from './encryption2';
-import { CMD_IAP_BEGIN, CMD_IAP_CRC, CMD_IAP_RESET, CMD_IAP_WRITE, CMD_WRITE_NR, DIS_BOARD_ID, DIS_HANDLE_RGB1_INDEX, DIS_HANDLE_RGB2_INDEX, HANDLE_RGB_GATT_WAIT_MS, HANDLE_RGB_WRITE_INTERVAL_MS, IAP_RESET_SETTLE_MS, PROTOCOL2_BT_ID, TFT_BEGIN_TIMEOUT_MS, TFT_BOARD_ID, TFT_CRC_TIMEOUT_MS, TFT_IAP_LENGTH, TFT_SMALL_PACKET_INTERVAL_MS, TFT_WRITE_TIMEOUT_MS, UUID_RX_NINEBOT, UUID_RX_NORDIC, UUID_SERVICE_NINEBOT, UUID_SERVICE_NORDIC, UUID_TX_NINEBOT, UUID_TX_NORDIC, calculateIapCrc } from './constants';
+import { CMD_IAP_BEGIN, CMD_IAP_CRC, CMD_IAP_RESET, CMD_IAP_WRITE, IAP_RESET_SETTLE_MS, PROTOCOL2_BT_ID, TFT_BEGIN_TIMEOUT_MS, TFT_BOARD_ID, TFT_CRC_TIMEOUT_MS, TFT_IAP_LENGTH, TFT_SMALL_PACKET_INTERVAL_MS, TFT_WRITE_TIMEOUT_MS, UUID_RX_NINEBOT, UUID_RX_NORDIC, UUID_SERVICE_NINEBOT, UUID_SERVICE_NORDIC, UUID_TX_NINEBOT, UUID_TX_NORDIC, calculateIapCrc } from './constants';
 function bytesToHex(bytes) {
   let s = '';
   for (let i = 0; i < bytes.length; i++) s += bytes[i].toString(16).padStart(2, '0');
@@ -483,44 +483,6 @@ class NinebotBleClient {
     if (reply[6] !== 1) throw new Error("车辆拒绝认证");
     this.authenticated = true;
     this.listener.onAuthenticated?.();
-  }
-
-  /* ---------------------------------------------------------------- */
-  /* RGB handlebar light                                              */
-  /* ---------------------------------------------------------------- */
-
-  async setHandleRgbColors(rgb1, rgb2, options = {}) {
-    if (!this.authenticated) throw new Error("车辆尚未完成 Encryption2 认证");
-    if (this.otaInProgress) throw new Error("已有 OTA 或诊断操作正在执行");
-    if (!rgb1 || !rgb2 || rgb1.length !== 4 || rgb2.length !== 4) {
-      throw new Error("灯条颜色必须为 4 字节 RGBA/RGBW 数据");
-    }
-    if (this.pending) throw new Error("上一条 BLE 请求尚未完成");
-    const mode = options.mode || "auto";
-    const modes =
-      mode === "with-response" ? [false] : mode === "no-response" ? [true] : [true];
-    this.otaInProgress = true;
-    try {
-      for (let index = 0; index < modes.length; index++) {
-        const preferNoResponse = modes[index];
-        await this.sendEncryptedNoWait(
-          this.buildBoardPlainFrame(DIS_BOARD_ID, CMD_WRITE_NR, DIS_HANDLE_RGB1_INDEX, rgb1),
-          preferNoResponse
-        );
-        // Match the Android client: wait for the GATT callback (up to 250 ms)
-        // before the next handlebar-light write.
-        await sleep(HANDLE_RGB_GATT_WAIT_MS);
-        await sleep(HANDLE_RGB_WRITE_INTERVAL_MS);
-        await this.sendEncryptedNoWait(
-          this.buildBoardPlainFrame(DIS_BOARD_ID, CMD_WRITE_NR, DIS_HANDLE_RGB2_INDEX, rgb2),
-          preferNoResponse
-        );
-        await sleep(HANDLE_RGB_GATT_WAIT_MS);
-        if (index < modes.length - 1) await sleep(250);
-      }
-    } finally {
-      this.otaInProgress = false;
-    }
   }
 
   /* ---------------------------------------------------------------- */
