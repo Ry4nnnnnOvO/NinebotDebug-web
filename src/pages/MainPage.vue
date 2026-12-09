@@ -19,7 +19,6 @@ import { runSelfTest, type TestResult } from '../services/selftest'
 import RiskDialog from '../components/RiskDialog.vue'
 
 const VERSION = '0.9.6'
-const RISK_PHRASE = '我已阅读以上内容并同意继续使用'
 
 const { state, client, pair, disconnect, pushLog, clearLogs } = useClient()
 const { toasts, pushToast } = useToast()
@@ -31,17 +30,6 @@ const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform 
 const hasBluetooth = typeof navigator !== 'undefined' && 'bluetooth' in navigator
 const isBluefy = /Bluefy/i.test(navigator.userAgent)
 const showIOSNotice = isIOS && !hasBluetooth && !isBluefy
-
-/* ------------------------------------------------------------ 风险提示 */
-const riskAccepted = ref(false)
-const riskBlocked = ref(false)
-const riskChecked = ref(false)
-
-function acceptRisk(): void {
-  if (!riskChecked.value) return
-  riskAccepted.value = true
-  pushLog('已确认风险提示', 'warn')
-}
 
 /* ------------------------------------------------------------ 连接 */
 interface FoundDevice {
@@ -443,50 +431,7 @@ onBeforeUnmount(() => stopScan())
 </script>
 
 <template>
-  <!-- 风险提示（勾选确认，不用打字） -->
-  <div v-if="!riskAccepted" class="risk-mask">
-    <div class="risk">
-      <h2>风险提示</h2>
-      <div class="risk-body">
-        <p><b>本项目为免费分享。</b>协议与思路来自公开的恶世大佬源码及上游 MIT 项目；<b class="warn">禁止任何形式的倒卖、代充或收费引流，发现即公开并拉黑。</b></p>
-        <p>
-          本页面通过 BLE 向九号车辆写入 <b>TFT 仪表固件</b>。
-        </p>
-        <p>
-          <b class="warn">固件与车型、板卡不匹配，轻则显示异常，重则仪表黑屏、整车无法上电、动力输出异常，往往需要拆机、上编程器甚至更换仪表才能恢复。</b>
-        </p>
-        <p>
-          TFT 自定义固件仍处于试验阶段，未在实车完整验证。
-        </p>
-        <p>操作前请逐项确认：<b class="warn">车辆归你所有或已获车主同意；车型、板卡、固件包三者一致；写入期间保持车辆通电，不锁车、不断电、不离开蓝牙范围、不切换页面。</b></p>
-        <p class="thank">
-          特别鸣谢
-          <a href="https://github.com/EVWD1337/NinebotDebug" target="_blank" rel="noreferrer"
-            >EVWD1337 / NinebotDebug</a
-          >（作者：恶世，MIT）：本项目的 BLE 协议实现、固件清单与刷写流程均移植自该仓库。
-        </p>
-        <p><b class="warn">本移植按 MIT 许可分发，作者不对固件损坏、车辆故障、数据丢失或任何人身与财产损失负责。勾选继续即表示你已知悉并自愿承担全部后果。</b></p>
-      </div>
-      <label class="risk-check">
-        <input v-model="riskChecked" type="checkbox" />
-        <span>{{ RISK_PHRASE }}</span>
-      </label>
-      <div class="risk-actions">
-        <button class="btn" @click="riskBlocked = true">退出</button>
-        <button class="btn danger" :disabled="!riskChecked" @click="acceptRisk">确认并进入</button>
-      </div>
-    </div>
-  </div>
-
-  <div v-else-if="riskBlocked" class="page">
-    <div class="card" style="text-align: center; padding: 30px 16px">
-      <h2 style="margin: 0 0 8px">已退出</h2>
-      <p class="muted">你选择了不继续使用本工具，关闭页面即可。</p>
-      <button class="btn" style="margin-top: 16px" @click="riskBlocked = false">重新查看风险提示</button>
-    </div>
-  </div>
-
-  <div v-else class="page">
+  <div class="page">
     <header class="topbar">
       <div class="titles">
         <h1>九号调试</h1>
@@ -738,7 +683,6 @@ onBeforeUnmount(() => stopScan())
     :open="flashConfirmOpen"
     title="确认刷写固件"
     :items="flashWarnings"
-    :countdown="10"
     check-text="我已确认车型与固件匹配，并知晓刷写途中不可断电、锁车或断开蓝牙"
     confirm-text="开始刷写"
     danger
