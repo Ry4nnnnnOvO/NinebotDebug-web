@@ -100,7 +100,7 @@ async function startScan(): Promise<void> {
       const device: BluetoothDevice = event.device
       if (deviceMap.has(device.id)) return
       // 默认只保留像九号序列号的广播名，避免列表里全是无关设备
-      if (!showAllDevices.value && !looksLikeNinebot(device.name)) return
+      if (!looksLikeNinebot(device.name)) return
       deviceMap.set(device.id, device)
       devices.value.push({
         id: device.id,
@@ -135,15 +135,8 @@ function stopScan(): void {
 async function doPicker(): Promise<void> {
   busy.value = true
   try {
-    // 默认按序列号前缀过滤；用户可在「关于」里放开关闭
-    const options = showAllDevices.value
-      ? { acceptAllDevices: true, optionalServices: [UUID_SERVICE_NORDIC, UUID_SERVICE_NINEBOT] }
-      : { filters: snFilters(), optionalServices: [UUID_SERVICE_NORDIC, UUID_SERVICE_NINEBOT] }
-    pushLog(
-      showAllDevices.value
-        ? '打开系统选择器（显示全部设备）…'
-        : `打开系统选择器（只显示前缀 ${SN_PREFIX_LABEL}）…`,
-    )
+    const options = { filters: snFilters(), optionalServices: [UUID_SERVICE_NORDIC, UUID_SERVICE_NINEBOT] }
+    pushLog(`打开系统选择器（只显示前缀 ${SN_PREFIX_LABEL}）…`)
     await client.pickDevice(options)
     await afterConnect()
   } catch (error) {
@@ -328,12 +321,6 @@ async function doFlash(): Promise<void> {
 
 const flashConfirmOpen = ref(false)
 const pairGuideOpen = ref(false)
-/** 是否显示全部 BLE 设备（默认按序列号前缀过滤） */
-const showAllDevices = ref(localStorage.getItem('nb.showAllDevices') === '1')
-watch(showAllDevices, (v) => {
-  localStorage.setItem('nb.showAllDevices', v ? '1' : '0')
-  pushLog(v ? '蓝牙过滤已关闭：将显示全部设备' : '蓝牙过滤已开启：只显示九号序列号前缀设备', 'warn')
-})
 const captureBle = ref(false)
 watch(captureBle, (v) => {
   client.setCapture(v)
@@ -427,7 +414,6 @@ const rawWarnings = computed(() => [
 /* ------------------------------------------------------------ 关于 */
 const test = ref<TestResult | null>(null)
 const testing = ref(false)
-const disclaimerOpen = ref(false)
 
 async function doSelfTest(): Promise<void> {
   testing.value = true
@@ -713,47 +699,6 @@ onBeforeUnmount(() => stopScan())
           {{ test.ok ? '自检通过 · 可以继续' : '存在失败项，请勿写入' }}
         </div>
       </div>
-      <div class="opt-row">
-        <span class="opt-k">显示全部蓝牙设备</span>
-        <input v-model="showAllDevices" type="checkbox" />
-      </div>
-      <p class="muted" style="margin: 0 0 8px">
-        默认只显示九号车型序列号前缀的设备（{{ SN_PREFIX_LABEL }}）。找不到你的车、
-        或车名被改过时，再打开这个开关，系统选择器就会列出附近全部 BLE 设备。
-      </p>
-
-      <div class="opt-row">
-        <span class="opt-k">本项目仓库</span>
-        <a
-          class="opt-link"
-          href="https://ninebotdebug.netlify.app/repo"
-          target="_blank"
-          rel="noreferrer"
-          >NinebotDebug-web</a
-        >
-      </div>
-      <p class="muted" style="margin: 0 0 8px">
-        源码全部开源（MIT），问题反馈与改进建议欢迎提到 Issues；觉得好用就给个 <b>Star ⭐</b>。
-      </p>
-
-      <p class="muted" style="margin: 0 0 8px">
-        鸣谢 EVWD1337（恶世）大佬开源
-        <a href="https://github.com/EVWD1337/NinebotDebug" target="_blank" rel="noreferrer"
-          >NinebotDebug</a
-        >（MIT）：本项目的 BLE 协议、固件清单与刷写流程均移植自该仓库。
-      </p>
-
-      <div class="opt-row">
-        <span class="opt-k">免责声明</span>
-        <button class="btn sm" @click="disclaimerOpen = true">查看</button>
-      </div>
-
-      <p class="muted" style="margin: 12px 0 0">
-        基于上游 Android 2.7.1 的 Web 移植（协议层 TypeScript 重写）。固件写入有风险，请确认车型与包匹配。
-      </p>
-      <p class="muted" style="margin: 6px 0 0">
-        本项目按 MIT 许可移植，不对固件、车辆、数据或人身损害承担责任。继续即表示你自愿承担全部风险。
-      </p>
     </section>
   </div>
 
@@ -812,19 +757,6 @@ onBeforeUnmount(() => stopScan())
     @cancel="rawConfirmOpen = false"
     @confirm="doSendRaw"
   />
-
-  <!-- 免责声明 -->
-  <div v-if="disclaimerOpen" class="modal-mask" @click.self="disclaimerOpen = false">
-    <div class="modal">
-      <h3>免责声明</h3>
-      <p>本工具按 MIT 许可移植自上游公开项目，仅用于设备调试与学习研究。</p>
-      <p>固件写入属于对车辆的修改操作，存在不可逆风险。</p>
-      <p>作者不对固件、车辆、数据或人身损害承担责任；继续即表示你自愿承担全部风险。</p>
-      <div class="row btns" style="margin-top: 12px">
-        <button class="btn block" @click="disclaimerOpen = false">我知道了</button>
-      </div>
-    </div>
-  </div>
 
   <div class="toasts">
     <div v-for="t in toasts" :key="t.id" class="toast" :class="t.kind">{{ t.text }}</div>
