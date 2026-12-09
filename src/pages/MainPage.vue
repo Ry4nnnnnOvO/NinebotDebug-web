@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 九号调试 · 单页（v0.6）
- * 布局参照原生版：步骤条 → 设备卡 → 连接与认证 → 固件方案 → 灯条 → 电池 → 调试台 → 日志 → 关于
+ * 布局参照原生版：步骤条 → 设备卡 → 连接与认证 → 固件方案 → 灯条 → 调试台 → 日志 → 关于
  */
 
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
@@ -11,22 +11,13 @@ import { useTheme, type ThemeMode } from '../composables/useTheme'
 import { usePwa } from '../composables/usePwa'
 import { fromHex, toHex } from '../core/bytes'
 import { UUID_SERVICE_NINEBOT, UUID_SERVICE_NORDIC } from '../protocol/vendor/constants'
-import {
-  capacityChoices,
-  decodeCapacity,
-  disVoltageLabel,
-  encodeProfile,
-  formatCapacity,
-  nominalVoltage,
-} from '../protocol/bfg'
-import type { BfgState } from '../protocol/types'
 import { ASSETS, type FirmwareAsset } from '../data/assets'
 import { labelOf } from '../data/firmware-labels'
 import { MODELS, modelById, modelIdOf } from '../data/models'
 import { detectModel, modelLabel } from '../data/sn-models'
 import { SN_PREFIX_LABEL, looksLikeNinebot, snFilters } from '../data/sn-prefixes'
 import { loadFirmware, readLocalFirmware } from '../services/firmware'
-import { loadBackups, loadSecrets, saveBackup } from '../services/storage'
+import { loadSecrets } from '../services/storage'
 import { runSelfTest, type TestResult } from '../services/selftest'
 import RiskDialog from '../components/RiskDialog.vue'
 
@@ -270,7 +261,7 @@ const connectHint = computed(() => {
     return '仪表通电后点「连接车辆」，在系统选择器里选广播名为车辆 SN 的设备（14 位，如 2PDE********）。'
   }
   if (state.authenticated) {
-    return '已认证：可以刷写固件、调容量档、改灯条颜色。'
+    return '已认证：可以刷写固件、改灯条颜色。'
   }
   if (hasSavedKey.value) {
     return '这台车本机已有密钥 → 点「用已保存密钥认证」即可，不必按键。'
@@ -422,12 +413,6 @@ async function sendLights(): Promise<void> {
   }
 }
 
-/* ------------------------------------------------------------ 电池 */
-const bfg = ref<BfgState | null>(null)
-const voltageCode = ref(0)
-const capacityIndex = ref(0)
-const bfgBusy = ref(false)
-const bfgConfirmOpen = ref(false)
 const flashConfirmOpen = ref(false)
 const pairGuideOpen = ref(false)
 /** 是否显示全部 BLE 设备（默认按序列号前缀过滤） */
@@ -443,55 +428,6 @@ watch(captureBle, (v) => {
 })
 
 const rawConfirmOpen = ref(false)
-
-const choices = computed(() => capacityChoices(voltageCode.value))
-const targetProfile = computed(() => encodeProfile(capacityIndex.value, voltageCode.value))
-const bfgDirty = computed(() => !!bfg.value && bfg.value.profile !== targetProfile.value)
-
-async function readBfg(): Promise<void> {
-  bfgBusy.value = true
-  try {
-    const st = await client.readBfgState()
-    bfg.value = st
-    voltageCode.value = st.profile & 0x0f
-    capacityIndex.value = (st.profile >> 4) & 0x0f
-    saveBackup(state.identity?.serial ?? 'unknown', st.profile)
-    pushToast('读取成功', 'ok')
-  } catch (error) {
-    pushToast(`读取失败：${(error as Error).message}`, 'error', 5000)
-  } finally {
-    bfgBusy.value = false
-  }
-}
-
-function openWriteConfirm(): void {
-  if (!bfg.value) return pushToast('请先读取当前状态', 'warn')
-  if (!bfgDirty.value) return pushToast('与当前档位相同，无需写入', 'warn')
-  bfgConfirmOpen.value = true
-}
-
-async function doWrite(): Promise<void> {
-  bfgConfirmOpen.value = false
-  bfgBusy.value = true
-  try {
-    const readback = await client.writeBfgProfile(targetProfile.value)
-    bfg.value = { ...(bfg.value as BfgState), profile: readback, capacity: decodeCapacity(readback) }
-    const ok = readback === targetProfile.value
-    pushToast(ok ? '写入成功，回读一致' : '回读不一致', ok ? 'ok' : 'error', 4000)
-  } catch (error) {
-    pushToast(`写入失败：${(error as Error).message}`, 'error', 6000)
-  } finally {
-    bfgBusy.value = false
-  }
-}
-
-function restoreBfg(): void {
-  const original = loadBackups()[state.identity?.serial ?? 'unknown']
-  if (original === undefined) return pushToast('没有找到备份', 'warn')
-  voltageCode.value = original & 0x0f
-  capacityIndex.value = (original >> 4) & 0x0f
-  pushToast('已填回备份值', 'info', 3000)
-}
 
 /* ------------------------------------------------------------ 调试台 */
 const probeModule = ref(0x01)
@@ -569,13 +505,6 @@ const flashWarnings = computed(() => [
   '建议先确认对应车型的原厂固件可回刷，再写入解速 / 解锁 / 自定义固件。',
 ])
 
-const bfgWarnings = computed(() => [
-  `当前档位 0x${(bfg.value?.profile ?? 0).toString(16).toUpperCase().padStart(2, '0')} → 目标 0x${targetProfile.value.toString(16).toUpperCase().padStart(2, '0')}`,
-  'BGF 档位写错会导致电量、续航与充电显示异常，需要重新标定修正。',
-  '请确认车辆电压（72V / 60V / 48V）与电池实际容量档完全一致。',
-  '写入后会自动回读校验；原值已备份，可在本机「恢复备份」。',
-])
-
 const rawWarnings = computed(() => [
   `即将发送：${rawHex.value || '(空)'}`,
   '自定义帧会直接写入车辆，可能修改参数或触发不可预期的状态。',
@@ -607,7 +536,6 @@ const themeOptions: Array<{ key: ThemeMode; label: string }> = [
 if (import.meta.env.DEV) {
   ;(window as unknown as Record<string, unknown>).__nbDebug = {
     flashConfirmOpen,
-    bfgConfirmOpen,
     rawConfirmOpen,
   }
 }
@@ -623,15 +551,14 @@ onBeforeUnmount(() => stopScan())
       <div class="risk-body">
         <p><b>本项目为免费分享。</b>协议与思路来自公开的恶世大佬源码及上游 MIT 项目；<b class="warn">禁止任何形式的倒卖、代充或收费引流，发现即公开并拉黑。</b></p>
         <p>
-          本页面通过 BLE 向九号车辆写入 <b>TFT 仪表固件</b>，并可能改写 BGF 计量模块的
-          <b>容量档与电压档</b>，属于实质性修改，而非只读查询。
+          本页面通过 BLE 向九号车辆写入 <b>TFT 仪表固件</b>。
         </p>
         <p>
           <b class="warn">固件与车型、板卡不匹配，轻则显示异常，重则仪表黑屏、整车无法上电、动力输出异常，往往需要拆机、上编程器甚至更换仪表才能恢复。</b>
         </p>
         <p>
           TFT 自定义固件仍处于试验阶段，未在实车完整验证；部分车型（如 MZ MIX 24 原厂仪表）的
-          RGB 灯条通常无法点亮；<b class="warn">容量档写错会让电量、续航与充电指示失真。</b>
+          RGB 灯条通常无法点亮。
         </p>
         <p>操作前请逐项确认：<b class="warn">车辆归你所有或已获车主同意；车型、板卡、固件包三者一致；写入期间保持车辆通电，不锁车、不断电、不离开蓝牙范围、不切换页面。</b></p>
         <p class="thank">
@@ -884,53 +811,6 @@ onBeforeUnmount(() => stopScan())
       </p>
     </section>
 
-    <!-- 电池 -->
-    <section class="card">
-      <div class="sec-hd">
-        <h2>电池容量</h2>
-        <span class="right muted">{{ bfg ? `0x${bfg.profile.toString(16).toUpperCase()}` : '未读取' }}</span>
-      </div>
-
-      <div class="kv" v-if="bfg">
-        <div class="k">标称</div>
-        <div class="v">{{ nominalVoltage(bfg.profile) }}V · {{ formatCapacity(decodeCapacity(bfg.profile)) }}</div>
-        <div class="k">实测容量</div>
-        <div class="v">{{ bfg.capacity }} mAh</div>
-        <div class="k">电量</div>
-        <div class="v">{{ bfg.soc }}%</div>
-        <div class="k">仪表电压</div>
-        <div class="v">{{ disVoltageLabel(bfg.voltageConfig) }}</div>
-      </div>
-      <p v-else class="muted" style="margin: 0">尚未读取</p>
-
-      <div class="row two" style="margin-top: 12px">
-        <label class="field">
-          <span>电压</span>
-          <select v-model.number="voltageCode" class="input">
-            <option :value="0">72V</option>
-            <option :value="1">60V</option>
-            <option :value="2">48V</option>
-          </select>
-        </label>
-        <label class="field">
-          <span>容量档</span>
-          <select v-model.number="capacityIndex" class="input">
-            <option v-for="c in choices" :key="c.index" :value="c.index">
-              {{ formatCapacity(c.mah) }} · {{ c.mah }} mAh
-            </option>
-          </select>
-        </label>
-      </div>
-
-      <div class="row btns" style="margin-top: 10px">
-        <button class="btn" :disabled="!state.authenticated || bfgBusy" @click="readBfg">读取</button>
-        <button class="btn" :disabled="!bfg" @click="restoreBfg">恢复</button>
-        <button class="btn primary" :disabled="!state.authenticated || bfgBusy || !bfgDirty" @click="openWriteConfirm">
-          写入 0x{{ targetProfile.toString(16).toUpperCase() }}
-        </button>
-      </div>
-    </section>
-
     <!-- 调试台 -->
     <details class="card fold">
       <summary>
@@ -1101,18 +981,6 @@ onBeforeUnmount(() => stopScan())
     @confirm="doFlash"
   />
 
-  <!-- 电池档位写入确认 -->
-  <RiskDialog
-    :open="bfgConfirmOpen"
-    title="确认写入容量档"
-    :items="bfgWarnings"
-    check-text="我已确认电压与容量档与实际电池一致"
-    confirm-text="确认写入"
-    danger
-    @cancel="bfgConfirmOpen = false"
-    @confirm="doWrite"
-  />
-
   <!-- 手工发帧确认 -->
   <RiskDialog
     :open="rawConfirmOpen"
@@ -1130,7 +998,7 @@ onBeforeUnmount(() => stopScan())
     <div class="modal">
       <h3>免责声明</h3>
       <p>本工具按 MIT 许可移植自上游公开项目，仅用于设备调试与学习研究。</p>
-      <p>固件、BGF 容量档与灯条写入均属对车辆的修改操作，存在不可逆风险。</p>
+      <p>固件与灯条写入均属对车辆的修改操作，存在不可逆风险。</p>
       <p>作者不对固件、车辆、数据或人身损害承担责任；继续即表示你自愿承担全部风险。</p>
       <div class="row btns" style="margin-top: 12px">
         <button class="btn block" @click="disclaimerOpen = false">我知道了</button>

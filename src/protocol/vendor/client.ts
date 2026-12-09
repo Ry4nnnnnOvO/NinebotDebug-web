@@ -527,30 +527,6 @@ class NinebotBleClient {
   /* 以下为本工程追加的便捷方法（不改动上面的原始逻辑）                    */
   /* ---------------------------------------------------------------- */
 
-  /** 读 BFG 计量模块状态：profile / SOC / 容量 + 仪表电压配置 */
-  async readBfgState() {
-    const profile = (await this.readBfgRegister(0x00, 1))[0];
-    const soc = (await this.readBfgRegister(0x02, 1))[0];
-    const capacityBytes = await this.readBfgRegister(0x1c, 2);
-    const capacity = (capacityBytes[0] & 0xff) | ((capacityBytes[1] & 0xff) << 8);
-
-    let voltageConfig = null;
-    let meterVersion = null;
-    try {
-      const v = await this.readDisRegister(0x92, 2);
-      voltageConfig = (v[0] & 0xff) | ((v[1] & 0xff) << 8);
-    } catch (error) {
-      this.log(`DIS 0x92 读取失败: ${error.message}`);
-    }
-    try {
-      const m = await this.readDisRegister(0x3d, 2);
-      meterVersion = (m[0] & 0xff) | ((m[1] & 0xff) << 8);
-    } catch (error) {
-      this.log(`DIS 0x3D 读取失败: ${error.message}`);
-    }
-    return { profile, soc, capacity, voltageConfig, meterVersion };
-  }
-
   /** 调试台：把一段明文帧直接发出去（用当前会话加密） */
   async sendRawPlain(plain) {
     if (!this.authenticated) throw new Error("车辆尚未完成 Encryption2 认证");
@@ -592,27 +568,6 @@ class NinebotBleClient {
 
   readDisRegister(index, length = 2) {
     return this.readRegister(0x01, index, length);
-  }
-
-  async writeBfgProfile(profile) {
-    if (!this.authenticated) throw new Error("车辆尚未完成 Encryption2 认证");
-    if (this.pending) throw new Error("上一条 BLE 请求尚未完成");
-    const value = profile & 0xff;
-    const plain = new Uint8Array([0x5a, 0xa5, 0x01, 0x3e, 0x10, 0x02, 0x00, value]);
-    // The original Android tool does not trust the write ACK: it sends the
-    // command and verifies with a fresh read, so a lost ACK cannot cause a
-    // second write.
-    await this.sendEncryptedNoWait(plain, true);
-    await sleep(2400);
-    const readback = await this.readBfgRegister(0x00, 1);
-    if (readback[0] !== value) {
-      throw new Error(
-        `Profile 回读不一致：目标 0x${value.toString(16).toUpperCase()}，实际 0x${readback[0]
-        .toString(16)
-        .toUpperCase()}`
-      );
-    }
-    return readback[0];
   }
 
   /* ---------------------------------------------------------------- */
