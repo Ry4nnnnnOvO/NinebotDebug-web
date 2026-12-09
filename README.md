@@ -169,3 +169,9 @@ $env:GITHUB_TOKEN = "ghp_xxx"         # 仅在 -Push 时需要
 ## License
 
 [MIT](LICENSE) © 2026 NinebotDebug-web contributors
+
+### E125S TFT 刷写
+
+选择与仪表匹配的本地 TFT 固件。E125S 配置列出的 TFT 地址为 `0x23`，刷写日志会显示目标地址。如果设备在 `IAP BEGIN` 阶段返回非零状态，客户端会停止，固件分包尚未发送。`status=11` 的具体含义尚未确认。
+
+[E125S 板卡映射](https://nootnooot.codeberg.page/segway-ninebot-ble/board-addressing/#example-segway-escooter-e-e125s-module-map)

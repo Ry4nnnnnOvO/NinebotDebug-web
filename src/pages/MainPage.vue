@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 九号调试 · 单页（v0.6）
- * 布局参照原生版：步骤条 → 设备卡 → 连接与认证 → 固件方案 → 调试台 → 日志 → 关于
+ * 布局参照原生版：步骤条 → 设备卡 → 连接与认证 → TFT 固件 → 调试台 → 日志 → 关于
  */
 
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
@@ -11,12 +11,9 @@ import { useTheme, type ThemeMode } from '../composables/useTheme'
 import { usePwa } from '../composables/usePwa'
 import { fromHex, toHex } from '../core/bytes'
 import { UUID_SERVICE_NINEBOT, UUID_SERVICE_NORDIC } from '../protocol/vendor/constants'
-import { ASSETS, type FirmwareAsset } from '../data/assets'
-import { labelOf } from '../data/firmware-labels'
-import { MODELS, modelById, modelIdOf } from '../data/models'
 import { detectModel, modelLabel } from '../data/sn-models'
 import { SN_PREFIX_LABEL, looksLikeNinebot, snFilters } from '../data/sn-prefixes'
-import { loadFirmware, readLocalFirmware } from '../services/firmware'
+import { readLocalFirmware } from '../services/firmware'
 import { loadSecrets } from '../services/storage'
 import { runSelfTest, type TestResult } from '../services/selftest'
 import RiskDialog from '../components/RiskDialog.vue'
@@ -275,43 +272,12 @@ const hasSavedKey = computed(() => {
 })
 
 /* ------------------------------------------------------------ 固件 */
-const tftModels = MODELS.filter((model) => model.board === 'TFT')
-const firmware = Object.entries(ASSETS).filter(([key]) =>
-  tftModels.some((model) => model.id === modelIdOf(key)),
-).map(([key, asset]) => ({
-  key,
-  asset: asset as FirmwareAsset,
-  label: labelOf(key, (asset as FirmwareAsset).label),
-  modelId: modelIdOf(key),
-}))
-
-const customFirmware = ref<{ key: string; asset: FirmwareAsset; label: { name: string; kind: string; note?: string }; modelId: string } | null>(null)
 const customFile = ref<File | null>(null)
 const customInput = ref<HTMLInputElement | null>(null)
 
-const modelFilter = ref<string>('all')
-const selectedKey = ref<string>(firmware[0]?.key ?? '')
 const flashBusy = ref(false)
 const flashPercent = ref(0)
 const flashStage = ref('')
-
-const visibleFirmware = computed(() =>
-  modelFilter.value === 'all' ? firmware : firmware.filter((f) => f.modelId === modelFilter.value),
-)
-const selected = computed(() => customFirmware.value?.key === selectedKey.value
-  ? customFirmware.value
-  : firmware.find((f) => f.key === selectedKey.value) ?? null)
-const selectedModel = computed(() =>
-  selected.value?.key === 'CUSTOM_LOCAL' ? { name: '自定义固件', board: 'TFT' } :
-    selected.value ? modelById(selected.value.modelId) : modelById(modelFilter.value),
-)
-
-function pickModel(id: string): void {
-  modelFilter.value = id
-  if (id !== 'all') selectedKey.value = firmware.find((f) => f.modelId === id)?.key ?? ''
-  flashStage.value = ''
-  flashPercent.value = 0
-}
 
 function chooseCustomFirmware(): void {
   customInput.value?.click()
@@ -322,41 +288,27 @@ function onCustomFirmware(event: Event): void {
   if (!file) return
   if (!file.size) return void pushToast('固件文件为空', 'warn')
   customFile.value = file
-  customFirmware.value = {
-    key: 'CUSTOM_LOCAL',
-    asset: { file: file.name, sha: '', size: file.size, label: `自定义固件 · ${file.name}` },
-    label: { name: `自定义固件 · ${file.name}`, kind: '自定义' },
-    modelId: 'tft',
-  }
-  selectedKey.value = 'CUSTOM_LOCAL'
-  modelFilter.value = 'all'
+  flashStage.value = ''
+  flashPercent.value = 0
   pushLog(`已选择手机本地固件：${file.name} · ${file.size} bytes`, 'warn')
   pushToast('已载入本地固件，请确认板卡后刷写', 'ok')
 }
 
 function startFlash(): void {
-  if (!selected.value) return pushToast('先选择固件', 'warn')
+  if (!customFile.value) return pushToast('先选择固件', 'warn')
   if (!state.authenticated) return pushToast('先连接并认证', 'warn')
   flashConfirmOpen.value = true
 }
 
 async function doFlash(): Promise<void> {
-  if (!selected.value) return
+  const file = customFile.value
+  if (!file || flashBusy.value) return
   flashConfirmOpen.value = false
   flashBusy.value = true
   flashPercent.value = 0
   flashStage.value = '准备中…'
   try {
-    const file = customFile.value
-    if (selected.value.key === 'CUSTOM_LOCAL' && !file) throw new Error('请重新选择本地固件')
-    const bytes = selected.value.key === 'CUSTOM_LOCAL'
-      ? await readLocalFirmware(file!)
-      : await loadFirmware(selected.value.asset, {
-      log: (m) => pushLog(m),
-      onDetail: (m) => {
-        flashStage.value = m
-      },
-      })
+    const bytes = await readLocalFirmware(file)
     await client.flash(bytes, {
       onStage: (s: string) => {
         flashStage.value = s
@@ -458,7 +410,7 @@ function scrollLogToBottom(): void {
 
 /* ------------------------------------------------------------ 风险确认条目 */
 const flashWarnings = computed(() => [
-  `本次目标：${selectedModel.value?.name ?? '未选择车型'} · ${selected.value?.label.name ?? '未选择固件'}`,
+  `本次目标：TFT (0x23) · ${customFile.value?.name ?? '未选择固件'}`,
   '写错车型、板卡（仪表 / 彩屏）或固件包，可能导致仪表黑屏、车辆无法启动、动力异常，甚至需要拆机或编程器恢复。',
   '刷写全程保持车辆上电：不要锁车、不要断电、不要锁屏、不要离开蓝牙范围。',
   '刷写途中不要退出页面 / 关闭浏览器 / 离开蓝牙范围，否则可能刷写失败导致仪表无法开机。',
@@ -649,64 +601,16 @@ onBeforeUnmount(() => stopScan())
       </p>
     </section>
 
-    <!-- 固件方案 -->
+    <!-- TFT 固件 -->
     <section class="card">
       <div class="sec-hd">
-        <h2>固件方案</h2>
+        <h2>TFT 固件</h2>
         <span class="right muted">仅 TFT</span>
       </div>
 
-      <div class="chips">
-        <button
-          v-for="m in [{ id: 'all', name: '全部车型', desc: '' }, ...tftModels]"
-          :key="m.id"
-          class="chip-btn"
-          :class="{ on: modelFilter === m.id }"
-          @click="pickModel(m.id)"
-        >
-          <span class="chip-name">{{ m.name }}</span>
-          <span class="chip-desc">{{ m.desc }}</span>
-        </button>
-      </div>
-
-      <div class="picked" style="margin-top: 10px">
-        <div class="picked-hd"><span>自定义固件</span><span class="chip plain" style="margin-left: auto">手机本地选择</span></div>
-        <input ref="customInput" type="file" accept=".bin,.tft,application/octet-stream" hidden @change="onCustomFirmware" />
-        <div style="display: flex; gap: 8px; align-items: center; margin-top: 8px">
-          <button class="btn" type="button" @click="chooseCustomFirmware">选择本地固件</button>
-        </div>
-      </div>
-
-      <div class="list">
-        <div
-          v-for="f in visibleFirmware"
-          :key="f.key"
-          class="item"
-          :class="{ on: selectedKey === f.key }"
-          @click="selectedKey = f.key"
-        >
-          <div class="txt">
-            <div class="name">{{ f.label.name }}</div>
-          </div>
-          <span
-            class="kind-tag"
-            :class="f.label.kind === '解速' || f.label.kind === '解锁' ? 'warn' : f.label.kind === '救砖' ? 'err' : ''"
-          >
-            {{ f.label.kind }}
-          </span>
-        </div>
-      </div>
-
-      <p v-if="selected?.label.note" class="muted" style="margin: 8px 0 0">⚠ {{ selected.label.note }}</p>
-
-      <div class="picked">
-        <div class="picked-hd">
-          <span class="dot" :class="selected ? 'warn' : ''"></span>
-          <span>已选固件</span>
-          <span class="chip plain" style="margin-left: auto">{{ selectedKey === 'CUSTOM_LOCAL' ? 'TFT' : selectedModel?.name ?? '未选择' }}</span>
-        </div>
-        <div class="picked-name">{{ selected ? selected.label.name : '请先在上方选择固件' }}</div>
-      </div>
+      <input ref="customInput" type="file" accept=".bin,.tft,application/octet-stream" hidden @change="onCustomFirmware" />
+      <button class="btn" type="button" :disabled="flashBusy" @click="chooseCustomFirmware">选择 TFT 固件</button>
+      <p v-if="customFile" class="picked-name">{{ customFile.name }}</p>
 
       <div v-if="flashStage" class="progress"><div class="bar" :style="{ width: flashPercent + '%' }" /></div>
       <p v-if="flashStage" class="muted" style="margin: 0 0 4px">{{ flashStage }} · {{ flashPercent }}%</p>
@@ -719,12 +623,12 @@ onBeforeUnmount(() => stopScan())
       <button
         class="btn danger block tall"
         style="margin-top: 10px"
-        :disabled="!state.authenticated || flashBusy || !selected"
+        :disabled="!state.authenticated || flashBusy || !customFile"
         @click="startFlash"
       >
-        {{ flashBusy ? '刷写中…' : `刷写 ${selected ? selected.label.name : '固件'}` }}
+        {{ flashBusy ? '刷写中…' : '刷写 TFT 固件' }}
       </button>
-      <p class="muted" style="margin: 8px 0 0">可浏览所有固件，完成车辆认证后才能写入。</p>
+      <p class="muted" style="margin: 8px 0 0">完成车辆认证后，使用与仪表零件号匹配的固件。</p>
     </section>
 
     <!-- 调试台 -->

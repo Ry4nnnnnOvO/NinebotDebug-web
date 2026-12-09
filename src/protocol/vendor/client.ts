@@ -597,7 +597,7 @@ class NinebotBleClient {
     const crc = calculateIapCrc(firmware);
     const beginPayload = concat(u32le(firmware.length), firmwareMd5);
 
-    otaListener?.onStage(`TFT OTA：trans_mode=5，IAP BEGIN，size=${firmware.length}`);
+    otaListener?.onStage(`TFT OTA：target=0x${TFT_BOARD_ID.toString(16)}，trans_mode=5，IAP BEGIN，size=${firmware.length}`);
     const beginResponse = await this.sendBoardIapAndWait(
       TFT_BOARD_ID,
       CMD_IAP_BEGIN,
