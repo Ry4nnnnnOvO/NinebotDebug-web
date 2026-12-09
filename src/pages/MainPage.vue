@@ -25,7 +25,7 @@ import { labelOf } from '../data/firmware-labels'
 import { MODELS, boardOfModel, modelById, modelIdOf } from '../data/models'
 import { detectModel, modelLabel } from '../data/sn-models'
 import { SN_PREFIX_LABEL, looksLikeNinebot, snFilters } from '../data/sn-prefixes'
-import { loadFirmware } from '../services/firmware'
+import { loadFirmware, readLocalFirmware } from '../services/firmware'
 import { loadBackups, loadSecrets, saveBackup } from '../services/storage'
 import { runSelfTest, type TestResult } from '../services/selftest'
 import RiskDialog from '../components/RiskDialog.vue'
@@ -214,9 +214,7 @@ async function afterConnect(): Promise<void> {
   const identity = state.identity
   if (!identity) return
   const match = detectModel(identity.serial)
-  if (match?.modelId) {
-    modelFilter.value = match.modelId
-    selectedKey.value = firmware.find((f) => f.modelId === match.modelId)?.key ?? selectedKey.value
+  if (match) {
     pushLog(`识别车型：${match.displayName}（SN 前缀 ${match.prefix}）`, 'ok')
   }
   const secretHex = loadSecrets()[identity.serial]
@@ -293,7 +291,12 @@ const firmware = Object.entries(ASSETS).map(([key, asset]) => ({
   modelId: modelIdOf(key),
 }))
 
-const modelFilter = ref<string>('dis')
+const customFirmware = ref<{ key: string; asset: FirmwareAsset; label: { name: string; kind: string; note?: string }; modelId: string } | null>(null)
+const customBoard = ref<'DIS' | 'TFT'>('TFT')
+const customFile = ref<File | null>(null)
+const customInput = ref<HTMLInputElement | null>(null)
+
+const modelFilter = ref<string>('all')
 const selectedKey = ref<string>(firmware.find((f) => f.modelId === 'dis')?.key ?? '')
 const flashBusy = ref(false)
 const flashPercent = ref(0)
@@ -302,16 +305,40 @@ const flashStage = ref('')
 const visibleFirmware = computed(() =>
   modelFilter.value === 'all' ? firmware : firmware.filter((f) => f.modelId === modelFilter.value),
 )
-const selected = computed(() => firmware.find((f) => f.key === selectedKey.value) ?? null)
+const selected = computed(() => customFirmware.value?.key === selectedKey.value
+  ? customFirmware.value
+  : firmware.find((f) => f.key === selectedKey.value) ?? null)
 const selectedModel = computed(() =>
-  selected.value ? modelById(selected.value.modelId) : modelById(modelFilter.value),
+  selected.value?.key === 'CUSTOM_LOCAL' ? { name: '自定义固件', board: customBoard.value } :
+    selected.value ? modelById(selected.value.modelId) : modelById(modelFilter.value),
 )
 
 function pickModel(id: string): void {
   modelFilter.value = id
-  selectedKey.value = firmware.find((f) => f.modelId === id)?.key ?? ''
+  if (id !== 'all') selectedKey.value = firmware.find((f) => f.modelId === id)?.key ?? ''
   flashStage.value = ''
   flashPercent.value = 0
+}
+
+function chooseCustomFirmware(): void {
+  customInput.value?.click()
+}
+
+function onCustomFirmware(event: Event): void {
+  const file = (event.target as HTMLInputElement).files?.[0]
+  if (!file) return
+  if (!file.size) return void pushToast('固件文件为空', 'warn')
+  customFile.value = file
+  customFirmware.value = {
+    key: 'CUSTOM_LOCAL',
+    asset: { file: file.name, sha: '', size: file.size, label: `自定义固件 · ${file.name}` },
+    label: { name: `自定义固件 · ${file.name}`, kind: '自定义' },
+    modelId: customBoard.value === 'TFT' ? 'tft' : 'dis',
+  }
+  selectedKey.value = 'CUSTOM_LOCAL'
+  modelFilter.value = 'all'
+  pushLog(`已选择手机本地固件：${file.name} · ${file.size} bytes`, 'warn')
+  pushToast('已载入本地固件，请确认板卡后刷写', 'ok')
 }
 
 function startFlash(): void {
@@ -326,14 +353,18 @@ async function doFlash(): Promise<void> {
   flashBusy.value = true
   flashPercent.value = 0
   flashStage.value = '准备中…'
-  const board = boardOfModel(selected.value.modelId)
+  const board = selected.value.key === 'CUSTOM_LOCAL' ? customBoard.value : boardOfModel(selected.value.modelId)
   try {
-    const bytes = await loadFirmware(selected.value.asset, {
+    const file = customFile.value
+    if (selected.value.key === 'CUSTOM_LOCAL' && !file) throw new Error('请重新选择本地固件')
+    const bytes = selected.value.key === 'CUSTOM_LOCAL'
+      ? await readLocalFirmware(file!)
+      : await loadFirmware(selected.value.asset, {
       log: (m) => pushLog(m),
       onDetail: (m) => {
         flashStage.value = m
       },
-    })
+      })
     await client.flash(board, bytes, {
       onStage: (s: string) => {
         flashStage.value = s
@@ -739,7 +770,7 @@ onBeforeUnmount(() => stopScan())
 
       <div class="chips">
         <button
-          v-for="m in MODELS"
+          v-for="m in [{ id: 'all', name: '全部车型', desc: '' }, ...MODELS]"
           :key="m.id"
           class="chip-btn"
           :class="{ on: modelFilter === m.id }"
@@ -748,6 +779,18 @@ onBeforeUnmount(() => stopScan())
           <span class="chip-name">{{ m.name }}</span>
           <span class="chip-desc">{{ m.desc }}</span>
         </button>
+      </div>
+
+      <div class="picked" style="margin-top: 10px">
+        <div class="picked-hd"><span>自定义固件</span><span class="chip plain" style="margin-left: auto">手机本地选择</span></div>
+        <input ref="customInput" type="file" accept=".bin,.tft,application/octet-stream" hidden @change="onCustomFirmware" />
+        <div style="display: flex; gap: 8px; align-items: center; margin-top: 8px">
+          <select v-model="customBoard" class="input" aria-label="自定义固件板卡">
+            <option value="TFT">TFT 彩屏</option>
+            <option value="DIS">DIS 仪表</option>
+          </select>
+          <button class="btn" type="button" @click="chooseCustomFirmware">选择本地固件</button>
+        </div>
       </div>
 
       <div class="list">
@@ -776,7 +819,7 @@ onBeforeUnmount(() => stopScan())
         <div class="picked-hd">
           <span class="dot" :class="selected ? 'warn' : ''"></span>
           <span>已选固件</span>
-          <span class="chip plain" style="margin-left: auto">{{ selectedModel?.name ?? '未选择' }}</span>
+          <span class="chip plain" style="margin-left: auto">{{ selectedKey === 'CUSTOM_LOCAL' ? customBoard : selectedModel?.name ?? '未选择' }}</span>
         </div>
         <div class="picked-name">{{ selected ? selected.label.name : '请先在上方选择固件' }}</div>
       </div>
